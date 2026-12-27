@@ -13,18 +13,45 @@
 
 | 目录 | 内容 |
 |---|---|
-| `00-charter/` | 目标、范围、非目标、SLO、里程碑 |
-| `01-domain/` | 领域规则：订单与撮合、保证金与强平、资金费率、账本 |
-| `02-architecture/` | 组件边界、事件流、高可用与容量设计 |
+| `00-charter/` | 目标、范围、非目标、SLO |
+| `01-domain/` | 领域规则：订单与撮合、保证金与强平、资金费率、账户与结算、账本、风控、配置 |
+| `02-architecture/` | 组件边界、事件流、Kafka/JRaft、数据架构、高可用与容量 |
 | `03-decisions/` | ADR（架构决策记录） |
 | `04-contracts/` | 接口、事件 schema、错误码 |
-| `05-standards/` | 编码、测试、安全、可观测性规范 |
+| `05-standards/` | 测试、精度/确定性、可观测性等规范 |
 | `06-runbooks/` | 故障恢复、回放、对账、演练 |
-| `07-roadmap/` | 里程碑与 backlog |
-| `08-research/` | 调研、数据、竞品 |
-| `09-open-questions/` | 待决策问题 |
+| `07-roadmap/` | 里程碑、实施顺序与修正路线 |
+| `08-research/` | 调研、数据、源文档登记 |
+| `09-open-questions/` | 待决策/冲突问题 |
 | `10-memory/` | 长期记忆的约定与流程（记忆内容不默认入库） |
 | `templates/` | spec / ADR / runbook 模板 |
+
+## 本次整理（2026-12-27）
+
+已将以下两份文档拆分进 Wiki，并在每篇文档保留「源文档 + 章节」引用：
+
+- 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
+- 评审意见 V1：`contract_architecture_review_v1.md`
+
+入口：
+
+| 主题 | 文档 |
+|---|---|
+| 产品定位/范围 | [00-charter/product-scope.md](00-charter/product-scope.md) |
+| 容量/SLO | [00-charter/capacity-and-slo.md](00-charter/capacity-and-slo.md) |
+| 领域规则 | [01-domain/README.md](01-domain/README.md) |
+| 架构 | [02-architecture/README.md](02-architecture/README.md) |
+| 已确认决策 | [03-decisions/README.md](03-decisions/README.md) |
+| 契约 | [04-contracts/README.md](04-contracts/README.md) |
+| 规范 | [05-standards/README.md](05-standards/README.md) |
+| Runbook | [06-runbooks/README.md](06-runbooks/README.md) |
+| 路线图 | [07-roadmap/README.md](07-roadmap/README.md) |
+| 待拍板/冲突 | [09-open-questions/README.md](09-open-questions/README.md) |
+| 源文档登记 | [08-research/source-documents.md](08-research/source-documents.md) |
+
+**状态说明**：ADR-0002 至 ADR-0007 只固化源文档明确标注「已确认」的高层决策；
+其余拆分文档为 `draft`。评审意见 V1 指出尚有多项 P0 正确性/会计/资金费率/容量问题，
+**在这些问题拍板前，不能把当前逻辑架构当作可上线/可压测通过的实现基线**。
 
 ## 文档状态
 
@@ -36,7 +63,10 @@
 ## 当前状态
 
 - 2026-12-27：初始化 Wiki 骨架与模板；核心领域文档为 draft，待逐篇评审。
-- 下一步：确定目标市场、范围与 SLO → 评审 `00-charter` → 评审 `01-domain` → 定接口契约。
+- 2026-12-27：整理架构基线 V1.1 与评审意见 V1；新增/更新 Charter、领域、架构、ADR、
+  契约、规范、Runbook、路线图与开放问题文档。
+- 下一步：先按 `09-open-questions` 与 `07-roadmap/review-remediation.md` 阶段 0 拍板 P0，
+  再逐篇评审 → 状态改 approved → 实现。
 
 ## 开发流程（摘要）
 
