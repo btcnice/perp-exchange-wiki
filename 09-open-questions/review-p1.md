@@ -62,7 +62,8 @@ symbol/side 能否同时存在 Cross 和 Isolated。若不允许，必须在业�
 - JRaft/撮合：存储引擎选型、500 Group 部署容量、Leader 分布、Snapshot/InstallSnapshot、
   事件 Outbox 原子恢复、Leader 切换发布 fencing、幂等状态清理、BigDecimal/稳定排序/无外部
   时间随机数、撮合性能；
-- MySQL/结算：单用户写路径、用户级 Sequencer、半同步 RPO/GTID/旧主隔离、虚拟分片迁移、
+- MySQL/结算：单用户写路径（用户级串行/并行顺序已由 ADR-0009 决议，单一写者仍待）、
+  半同步 RPO/GTID/旧主隔离、虚拟分片迁移、
   账户/仓位/ledger/outbox 事务大小/索引/归档、连接池预算/热点用户；
 - 风控/清算：风险事件顺序与版本、Mark fan-out、风险计算 SLO、Liquidation Case 去重/
   租约/fencing、ADL 全局候选/执行价格/剩余损失、保险基金账本/跨分片资金流；

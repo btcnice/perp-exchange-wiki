@@ -49,8 +49,9 @@ updated: 2026-12-27
 
 - 源文档明确标注「已确认」的决策固化在 ADR-0002 至 ADR-0007；示例费率、示例风险档位、
   初始拓扑讨论等未被当作正式参数；
-- 两份源文档直接冲突/未定义的点（如 Q8、Q9）登记在
-  [09-open-questions/conflicts.md](../09-open-questions/conflicts.md)，未擅自裁决；
+- 两份源文档直接冲突/未定义的点登记在
+  [09-open-questions/conflicts.md](../09-open-questions/conflicts.md)；其中 Q8/Q9 已由用户
+  2026-12-27 决议固化到 ADR-0008，Q12 固化到 ADR-0009，其余未决项未擅自裁决；
 - 若需复核原文，请以文件名与 sha256 为准。
 
 ## 来源

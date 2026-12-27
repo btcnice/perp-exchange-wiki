@@ -249,12 +249,13 @@ created_at/published_at。
 评审推荐 A，但必须补上：offset 从 Raft 状态机的 Business Apply Offset 恢复；Consumer
 提交 offset 只在 Apply 之后；旧 Leader 被 fencing；分区重分配和 leader 切换不产生重复 apply。
 
-另一相关冲突：架构基线 §5.3 建议订单入口预留 128 个 Partition，而 §21 目标是 500 个币对。
-评审 P0-3 指出一个 partition 会混多个 symbol，不同 symbol 可能属于不同 Raft Group/Leader，
-「只有 Leader 消费」在 partition 级别无法同时满足多个 symbol 的 Leader。建议订单入口至少
-按 512/1024 个分区规划，或一个 symbol 一个 Topic，或明确一个 partition 只由一个
-Matching Gateway 消费。详见
-[../09-open-questions/conflicts.md](../09-open-questions/conflicts.md) Q9、Q10。
+另一相关冲突：2026-12-27 用户已决定订单入口采用 256 个 Partition（Q9，见
+[ADR-0008](../03-decisions/ADR-0008-command-stream-and-order-partitions.md)）。256 仍小于
+500 个币对，一个 partition 会混多个 symbol，不同 symbol 可能属于不同 Raft Group/Leader；
+「只有 Leader 消费」在 partition 级别无法同时满足多个 symbol 的 Leader。评审 P0-3 的这条
+担忧仍然成立，必须在 Q10 中明确：Leader-only 消费、统一 Matching Gateway，或其他满足
+多 symbol 共用分区的方案。详见
+[../09-open-questions/conflicts.md](../09-open-questions/conflicts.md) Q10。
 
 ## 10. 故障恢复与动态新增 Group
 
@@ -308,3 +309,4 @@ fsync 延迟、快照、CPU 和内存压测决定。必须至少测量：单 Gro
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §5.3–§5.4、§6、§7、§8、§13.2、§15.3、§16、§21.5、§30.3。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-2、P0-3、P0-4、P1、§四。
+- 用户决议：2026-12-27（Q8/Q9，ADR-0008；Q9 采用 256 分区）。

@@ -56,7 +56,7 @@ updated: 2026-12-27
 - Kafka Consumer 与 Raft Leader 关系；
 - 500 symbol 与 Kafka partition 映射；
 - 撮合事件 Outbox 原子恢复；
-- 用户级结算 Sequencer；
+- 用户库单一写者（Q21；用户串行/用户间并行已由 ADR-0009 决议）；
 - 多 AZ/DR、RTO/RPO。
 
 ## 来源
@@ -64,4 +64,5 @@ updated: 2026-12-27
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §1.2–§1.3、§2–§3、§5–§9、§13–§17、§21–§30。
 - 评审意见 V1：`contract_architecture_review_v1.md` §0、§一、§四、§五。
+- 用户决议：2026-12-27（Q8/Q9/Q12，ADR-0008/ADR-0009）。
 - 现有 Wiki：本文件历史草案。

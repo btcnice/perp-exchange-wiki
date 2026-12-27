@@ -89,16 +89,18 @@ Cancel Request
 
 不能在客户端刚提交撤单请求时就释放资金，因为撤单与成交可能竞争，订单可能在撤单生效前已经成交。
 
-### 4.2 命令流仍待拍板
+### 4.2 命令流决议（2026-12-27）
 
-- 架构基线 §5.2 建议把下单与撤单放在 `contract-order` 与 `contract-order-cancel`
-  两个 Topic，只注明「需与下单命令协调顺序」；
-- 评审意见 V1 P0-1 指出跨 Topic 没有顺序，建议把 NEW / CANCEL / CANCEL_ALL / AMEND
-  合并到同一个 `contract-order-command` 的同一 symbol 分区，用 `commandType` 区分；
-- 这两份源文档在此处存在冲突，**本页不裁决**，见
-  [`../09-open-questions/conflicts.md`](../09-open-questions/conflicts.md) Q8。
+- 用户已决定 Q8：下单与撤单合并为**同一命令流**，同一 symbol 命令进入同一 Partition，
+  用 `commandType` 区分（见
+  [ADR-0008](../03-decisions/ADR-0008-command-stream-and-order-partitions.md)）；
+- 架构基线 §5.2 把下单/撤单拆为 `contract-order` 与 `contract-order-cancel` 的做法不再采用；
+- 订单入口采用 256 个 Partition（Q9，见 ADR-0008）；256 < 500 币对，多个 symbol 会共用
+  Partition；
 - 改单、批量撤单、批量下单、STP 在评审中被列为缺失/需补设计，见
-  [`../09-open-questions/product-gaps.md`](../09-open-questions/product-gaps.md)。
+  [`../09-open-questions/product-gaps.md`](../09-open-questions/product-gaps.md)；
+- 命令流的 Consumer/Leader 绑定仍待 Q10 拍板，见
+  [`../09-open-questions/conflicts.md`](../09-open-questions/conflicts.md)。
 
 ## 5. 活动挂单数限制
 
@@ -195,7 +197,7 @@ Follower 也会 Apply 已提交日志，因此不能：
 ## 10. 待决策
 
 - 最终订单状态机与终态；
-- 下单/撤单是否合并同一命令流；
+- 命令流 Consumer/Leader 绑定与 `commandType` 命令全集；
 - 订单类型全集、STP 策略、是否支持改单/批量操作；
 - 撤单优先级与撤单确认时序；
 - PostOnly / IOC / FOK 的精确撮合语义；
@@ -210,3 +212,4 @@ Follower 也会 Apply 已提交日志，因此不能：
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §1.1、§2.3、§4、§5.2、§6.4、§8、§12.4、§13.1、§14.1、§20.2、§30.3。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-1、P0-2、P0-3、P1、§三。
+- 用户决议：2026-12-27（Q8/Q9，ADR-0008）。

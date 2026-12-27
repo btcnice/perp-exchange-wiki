@@ -11,6 +11,8 @@ updated: 2026-12-27
 
 ## P0-1 下单和撤单分成两个 Kafka Topic，破坏同币对顺序
 
+**状态：已关闭（2026-12-27，ADR-0008：合并为同一命令流）。**
+
 - 源文档：§5.2 把 `contract-order` 与 `contract-order-cancel` 分开，只说明「需协调顺序」。
 - 问题：Kafka 只能保证分区内有序，跨 Topic 无顺序；同一币对的下单/撤单可能被不同消费者以
   不同顺序处理；Raft 日志提案顺序取决于消费者调度。
@@ -31,6 +33,9 @@ updated: 2026-12-27
 
 ## P0-3 128 个 Partition 和 500 个 symbol 对不上
 
+**状态：部分关闭（2026-12-27，ADR-0008：订单入口采用 256 个 Partition）。**
+256 仍小于 500，多个 symbol 会共用 Partition；评审 P0-2/Q10 的 Consumer/Leader 关系仍需解决。
+
 - 源文档：§5.3 建议订单入口 128 个 Partition；§21 目标 500 币对。
 - 问题：一个 partition 会有多个 symbol；不同 symbol 可能属于不同 Raft Group/Leader；
   「只有 Leader 消费」在 partition 级别无法满足多个 symbol 的 Leader；Business Apply Offset 按
@@ -50,6 +55,9 @@ updated: 2026-12-27
 - 相关：Q11；[matching-cluster.md](../02-architecture/matching-cluster.md)。
 
 ## P0-5 跨币对用户结算顺序没有真正的「全局排序机制」
+
+**状态：顺序部分已关闭（2026-12-27，ADR-0009：按用户串行、用户间并行，不额外引入跨币对
+全局排序）。** 用户库写权限（Q21）仍未决。
 
 - 源文档：§9.4 承认 `userSettlementSeq` 生成位置未定。
 - 问题：多个 symbol Group 并发产生成交、Trade Fan-out 多实例时，同一用户不同币对的成交
@@ -106,7 +114,7 @@ updated: 2026-12-27
   - 500 Group × 3 副本 = 1,500 逻辑 Node 的 CPU、堆、线程、fsync、RocksDB 内存核算；
   - 单机 Group 数上限、每 Group 的 WAL fsync、aggregate batch、Snapshot；
   - 每台机器 Leader 分布、故障切换后剩余容量、leader 选举风暴保护；
-  - Kafka 500 symbols vs 128 partitions、Broker 容量、retention；
+  - Kafka 500 symbols vs 256 partitions（已决定 256，见 ADR-0008）、Broker 容量、retention；
   - MySQL 逻辑分片、物理库数、连接池、主从切换半同步的 RPO；
   - 多 AZ/多机房、Redis/Push/Flink 的 HA、RTO/RPO、灾备。
 - 评审结论：现在只能称为「逻辑架构」，不能称为「已验证的高并发高可用系统」；必须先补

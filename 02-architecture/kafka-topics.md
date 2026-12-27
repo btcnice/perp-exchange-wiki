@@ -28,14 +28,14 @@ updated: 2026-12-27
 配额、保留策略和告警。是否启用 Kafka 事务应按具体链路定义，不能把 Kafka EOS 当成
 MySQL/JRaft/Redis/WebSocket 的端到端 exactly-once。
 
-## 2. Topic 规划（源文档建议 V1）
+## 2. Topic 规划（源文档建议 V1 + 2026-12-27 决议）
 
-架构基线 §5.2：
+架构基线 §5.2；2026-12-27 用户决议 Q8：下单/撤单合并为同一命令流（见
+[ADR-0008](../03-decisions/ADR-0008-command-stream-and-order-partitions.md)）。
 
 | Topic | Key | 作用 | 顺序边界 |
 |---|---|---|---|
-| `contract-order` | symbol | OMS 下单/订单命令 | 同 symbol 同 Partition |
-| `contract-order-cancel` | symbol | 撤单命令 | 同 symbol 同 Partition，需与下单命令协调顺序 |
+| `contract-order-command`（暂名；原 `contract-order` + `contract-order-cancel` 合并） | symbol | 下单/撤单/批量撤单/改单等订单命令 | 同 symbol 同 Partition；用 `commandType` 区分 |
 | `contract-order-result` | symbol | 接受、拒绝、撤单确认等 | 同 symbol |
 | `contract-trade` | userId 或 trade 路由键 | 成交事实/撮合输出 | 具体策略需定义 |
 | `contract-settlement` | userId | 用户级结算事件 | 同 userId 同 Partition |
@@ -52,7 +52,8 @@ Trade Fan-out / Settlement Event Builder 拆成两个 user settlement event，�
 架构基线 §5.3：
 
 - 订单入口：固定 `symbol -> partition` 映射；同一币对所有订单命令进入同一个 Partition；
-  建议预留容量，例如先规划 128 个 Partition，实际数量由币对数量、吞吐和消费者并发压测决定；
+  **2026-12-27 已决定订单入口采用 256 个 Partition**（ADR-0008）；256 小于 500 个币对，
+  因此存在多个 symbol 共用同一 Partition；
 - 不要随意增加 Partition 后继续使用简单 hash 路由，因为 key 到 Partition 的映射可能变化，
   破坏历史顺序边界；可以使用自定义稳定路由表 `symbol_partition_mapping`；
 - 结算入口：`contract-settlement` 以 userId 为 key；同一用户不同币对的结算事件进入同一
@@ -62,8 +63,9 @@ Trade Fan-out / Settlement Event Builder 拆成两个 user settlement event，�
 - Kafka 分区分配不是 DB 写入唯一保护；Rebalance 时仍可能有旧 Consumer 的在途任务，
   必须用数据库幂等、事务锁和必要的 fencing。
 
-> 评审 P0-3 指出 128 个 Partition 与 500 个 symbol 对不上；这是源文档内部的冲突，
-> 见 Q9，未决。
+> 评审 P0-3 指出 128 个 Partition 与 500 个 symbol 对不上。2026-12-27 用户已决定采用 256 个
+> Partition；256 仍小于 500，多个 symbol 共用 Partition，评审 P0-2/Q10（Consumer 与 Raft Leader
+> 的关系）仍需继续拍板。
 
 ## 4. Consumer Group
 
@@ -71,7 +73,7 @@ Trade Fan-out / Settlement Event Builder 拆成两个 user settlement event，�
 
 | Consumer Group | 消费 | 作用 |
 |---|---|---|
-| `matching-order-cg` | `contract-order` / 撤单命令 | 路由到对应 Raft Group |
+| `matching-order-cg` | `contract-order-command`（暂名） | 路由到对应 Raft Group |
 | `trade-fanout-cg` | 撮合成交事实 | 拆分用户级结算事件 |
 | `contract-settlement-cg` | `contract-settlement` | 按 userId 落到用户 DB shard |
 | `contract-order-result-cg` | 订单结果 | 更新 OMS 订单状态/通知 |
@@ -79,9 +81,9 @@ Trade Fan-out / Settlement Event Builder 拆成两个 user settlement event，�
 
 同一个 Topic 可由不同 Consumer Group 独立消费，各自有独立 Offset。
 
-> 评审 P0-1/P0-2 指出：`matching-order-cg` 如何与 Raft Leader 绑定、跨 Topic 下单/撤单顺序
-> 没有定义；见 Q8、Q10。评审建议将 NEW / CANCEL / CANCEL_ALL / AMEND 合并到同一个
-> `contract-order-command` 的同一 symbol 分区，用 `commandType` 区分。
+> 评审 P0-1 已由 2026-12-27 决议关闭：NEW / CANCEL / CANCEL_ALL / AMEND 合并到同一个命令流，
+> 用 `commandType` 区分。评审 P0-2 仍未决：`matching-order-cg` 如何与 Raft Leader 绑定；
+> 256 个 Partition 下多个 symbol 共用分区，更需要在 Q10 中明确消费与路由方式。
 
 ## 5. Kafka Offset 规则
 
@@ -103,9 +105,9 @@ Trade Fan-out / Settlement Event Builder 拆成两个 user settlement event，�
 
 - 500 个币对不等于必须给每个 Topic 建 500 个 Partition，也不等于每个业务 Topic 都使用同一
   Partition 数；
-- 订单命令 Topic：稳定的 `symbol -> partition` 路由表；Partition 数应覆盖 500 个币对及未来
-  扩展，并预留热点隔离能力；Partition 数一旦影响 key 映射，不可随意增加后继续使用默认
-  hash 路由；
+- 订单命令 Topic：稳定的 `symbol -> partition` 路由表；**当前决定为 256 个 Partition**
+  （ADR-0008），256 < 500，需设计多 symbol 共用分区的路由/消费方案，并保留热点隔离能力；
+  Partition 数一旦影响 key 映射，不可随意增加后继续使用默认 hash 路由；
 - 成交事实 Topic：撮合原生顺序是 symbol 内顺序，按 symbol 路由；结算 fan-out 再拆成
   userId key 的 `contract-settlement`；
 - 用户结算 Topic：Partition 数必须大于等于目标并行消费单元，并根据用户事件率、单分区吞吐、
@@ -133,11 +135,10 @@ retention 必须依据消息大小、峰值写入率、保留时长和副本因�
 
 ## 8. 待决策
 
-- 下单/撤单是否合并为同一命令流；
-- Kafka Partition 数、Broker 规格、Retention、压测目标；
-- 500 symbol 的稳定 symbol -> partition 映射；
+- 256 个 Partition 下多 symbol 共用的 symbol -> partition 映射与热点隔离；
+- Matching Consumer 与 Raft Leader 的关系（Q10）；
+- Broker 规格、Retention、压测目标；
 - `contract-trade` 的 key 与 fan-out 策略；
-- Matching Consumer 与 Raft Leader 的关系；
 - 头部币对独立 Topic/Partition 池的迁移方案；
 - Outbox 多 Publisher 的 aggregate 有序性；
 - 幂等表留存与清理；
@@ -148,3 +149,4 @@ retention 必须依据消息大小、峰值写入率、保留时长和副本因�
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §1.2、§4.3、§5、§7、§9.3、§21.4、§25.4、§30.2。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-1、P0-2、P0-3、P1、§四。
+- 用户决议：2026-12-27（Q8/Q9，ADR-0008）。

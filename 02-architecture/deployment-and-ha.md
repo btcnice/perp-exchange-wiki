@@ -106,7 +106,7 @@ Redis
 - 500 Group × 3 副本 = 1,500 个逻辑 Node 的 CPU、堆、线程、fsync、RocksDB 内存是否够；
 - 单机 Group 数上限、每 Group 的 WAL fsync 方式、aggregate batch、Snapshot；
 - 每台机器 Leader 分布、故障切换后剩余机器容量、leader 选举风暴保护；
-- Kafka 500 symbols vs 128 partitions、Broker 容量、retention；
+- Kafka 500 symbols vs 256 partitions（已决定 256，见 ADR-0008）、Broker 容量、retention；
 - MySQL 逻辑分片、物理库数、连接池、主从切换半同步的 RPO；
 - 多 AZ/多机房、Redis/Push/Flink 的 HA、RTO/RPO、灾备。
 

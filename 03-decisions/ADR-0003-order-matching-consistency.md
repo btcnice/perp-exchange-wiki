@@ -36,10 +36,10 @@ Topic 拆分、撮合事件 Outbox 与 Raft 的原子绑定仍未定义。本 AD
 5. 系统采用至少一次投递 + 业务幂等，不宣称端到端 exactly-once。
 6. Business Apply Offset 按 `(topic, partition)` 维护并进入 Snapshot。
 
-**本 ADR 不确认**架构基线 §5.2 把下单与撤单拆成两个 Topic 的具体方案；该方案与评审
-P0-1 存在冲突，见 `09-open-questions/conflicts.md` Q8。Matching Consumer 与 Raft Leader
-的关系（评审 P0-2 的 A/B 选项）、Kafka Partition 数（P0-3）、撮合事件 Outbox 的原子恢复
-方案（P0-4）也不在本 ADR 的批准范围内。
+**后续决议**：2026-12-27 已由
+[ADR-0008](ADR-0008-command-stream-and-order-partitions.md) 决定下单/撤单合并为同一命令流、
+订单入口 256 分区，Q8/Q9 关闭。Matching Consumer 与 Raft Leader 的关系（Q10）、撮合事件
+Outbox 的原子恢复（Q11）仍不在本 ADR 的批准范围内。
 
 ## Consequences
 

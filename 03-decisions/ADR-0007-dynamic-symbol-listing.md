@@ -49,7 +49,8 @@ adr: ADR-0007
 - 正式 Symbol Config、Risk Tier、Fee Config 仍是待确认参数；
 - 12 个币对规则的 qty_step、ADA 精度、合约乘数等仍需核实；
 - Kafka Partition 数、Group 数、存储/压测容量仍未定；
-- 评审 P0-3/P0-10 的 Partition/容量/多 AZ 问题仍需解决。
+- 订单入口分区数已由 ADR-0008 定为 256；评审 P0-3 的 256<500 多 symbol 共用分区与 Q10
+  Consumer/Leader 关系仍需解决；P0-10 的容量/多 AZ 问题仍需解决。
 
 ## 来源
 

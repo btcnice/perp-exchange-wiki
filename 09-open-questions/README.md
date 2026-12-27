@@ -32,11 +32,11 @@ updated: 2026-12-27
 | Q5 | 订单类型、STP、改单 | 撮合 | 部分：LIMIT/MARKET 与 GTC/IOC/FOK/PostOnly 已确认；STP/改单待定 | [product-gaps.md](product-gaps.md) |
 | Q6 | 技术栈与部署形态 | 架构/迁移 | 部分：Kafka/MySQL/JRaft/Redis/Flink/WS Push 已确认；部署/容量待定 | [review-p0.md](review-p0.md) |
 | Q7 | SLO 具体数字（延迟/可用性/RTO/RPO） | 容量与验收 | open | [capacity-and-slo.md](../00-charter/capacity-and-slo.md) |
-| Q8 | 下单/撤单是否合并同一命令流 | 同币对顺序 | open（源文档直接冲突） | [conflicts.md](conflicts.md) |
-| Q9 | Kafka Partition 数与 500 币对 | 顺序/容量 | open（源文档直接冲突） | [conflicts.md](conflicts.md) |
-| Q10 | Matching Consumer 与 Raft Leader 关系 | 正确性/重复 | open | [conflicts.md](conflicts.md) |
+| Q8 | 下单/撤单是否合并同一命令流 | 同币对顺序 | resolved：合并同一命令流（ADR-0008，2026-12-27） | [conflicts.md](conflicts.md) |
+| Q9 | Kafka Partition 数与 500 币对 | 顺序/容量 | resolved：订单入口 256 分区（ADR-0008，2026-12-27）；256<500，多 symbol 共用分区 | [conflicts.md](conflicts.md) |
+| Q10 | Matching Consumer 与 Raft Leader 关系 | 正确性/重复 | open；256 分区下多 symbol 共用分区，需继续拍板 | [conflicts.md](conflicts.md) |
 | Q11 | 撮合事件 Outbox 与 Raft 原子恢复 | 不丢不重 | open | [conflicts.md](conflicts.md) |
-| Q12 | 用户跨币对结算全局排序 | 全仓资金正确性 | open | [conflicts.md](conflicts.md) |
+| Q12 | 用户跨币对结算全局排序 | 全仓资金正确性 | resolved：用户串行、用户间并行，不额外引入全局排序（ADR-0009，2026-12-27） | [conflicts.md](conflicts.md) |
 | Q13 | 复式记账与平台会计 | 全局资金守恒 | open（P0-7） | [review-p0.md](review-p0.md) |
 | Q14 | 舍入规则与残差账户 | 资金精度 | open（P0-8） | [review-p0.md](review-p0.md) |
 | Q15 | 强平/ADL/保险基金跨分片与会计 | 清算正确性 | open（P0-9） | [review-p0.md](review-p0.md) |
@@ -65,7 +65,9 @@ updated: 2026-12-27
 - ADR-0004：userId 分片结算、用户内串行、买卖双方独立本地事务；
 - ADR-0005：风控模式 A、梯度减仓 A、ADL A；
 - ADR-0006：Java Price Engine、Flink Kline、Redis 缓存、独立 Push Service；
-- ADR-0007：动态新增币对/Group 生命周期（配置版本化仍为 draft，未列入已确认清单）。
+- ADR-0007：动态新增币对/Group 生命周期（配置版本化仍为 draft，未列入已确认清单）；
+- ADR-0008：2026-12-27 用户决议 Q8/Q9——下单/撤单合并命令流、订单入口 256 分区；
+- ADR-0009：2026-12-27 用户决议 Q12——用户串行、用户间并行，不额外引入全局排序。
 
 ## 来源
 

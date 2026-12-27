@@ -43,12 +43,14 @@ updated: 2026-12-27
 
 - 架构基线 §1.1 确认支持 LIMIT、MARKET 订单类型及 GTC/IOC/FOK/PostOnly；
 - 架构基线 §4.4 定义撤单必须经过撮合；
-- 评审意见 V1 P0-1 建议把 `NEW / CANCEL / CANCEL_ALL / AMEND` 合并到同一个
-  `contract-order-command` 的同一 symbol 分区，用 `commandType` 区分；
-- 架构基线 §5.2 建议下单与撤单分两个 Topic，只注明「需与下单命令协调顺序」。
+- **2026-12-27 用户决议 Q8**：下单与撤单合并到同一个命令流（Topic 暂名
+  `contract-order-command`），同一 symbol 分区，用 `commandType` 区分（见
+  [ADR-0008](../03-decisions/ADR-0008-command-stream-and-order-partitions.md)）；
+- 架构基线 §5.2 的下单/撤单双 Topic 方案不再采用。
 
-> 命令流是否合并、是否支持单笔改单/批量操作尚未裁决，见
-> [`../09-open-questions/conflicts.md`](../09-open-questions/conflicts.md) Q8。
+> `commandType` 的最终枚举、是否支持 `CANCEL_ALL`/`AMEND`/批量下单，仍待接口评议；
+> 命令流 Consumer/Leader 绑定见 Q10。`NEW / CANCEL / CANCEL_ALL / AMEND` 是评审建议的命令
+> 类型集合，不是最终契约。
 
 ## 4. 撤单语义
 
@@ -84,7 +86,7 @@ Cancel Request
 ## 7. 待决策
 
 - 命令类型全集（CANCEL_ALL、AMEND、批量下单等）；
-- 下单/撤单是否同一命令流；
+- 命令流 Consumer/Leader 绑定（Q10）；
 - `clientOrderId` 长度/格式/作用域；
 - 请求/响应协议与错误码；
 - 撤单优先级、撤单确认事件字段；
@@ -96,3 +98,4 @@ Cancel Request
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §1.1、§2.3、§4.1、§4.4、§14.1。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-1、P1、§三。
+- 用户决议：2026-12-27（Q8，ADR-0008：下单/撤单合并同一命令流）。

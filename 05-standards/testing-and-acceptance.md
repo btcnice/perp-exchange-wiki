@@ -123,10 +123,10 @@ updated: 2026-12-27
 
 评审意见 V1 要求开发前先完成：
 
-1. 合并下单/撤单命令流，确定 symbol 命令顺序；
+1. 下单/撤单已合并（ADR-0008）；确定 `commandType` 与 symbol 命令顺序；
 2. 明确 Matching Consumer 与 Raft Leader 的关系；
 3. 设计撮合事件的可恢复发布机制和 fencing；
-4. 设计用户级结算 Sequencer / 单写者；
+4. 确定用户库单一写者（用户串行/用户间并行已由 ADR-0009 决议）；
 5. 补资金费率、复式记账、舍入规则；
 6. 定正式 Risk Tier、强平、ADL、保险基金参数；
 7. 定 NFR/SLO/容量输入，补 500 Group 部署核算。
