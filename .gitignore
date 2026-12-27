@@ -1,0 +1,9 @@
+# 本地记忆与索引（不进公开仓库）
+.memsearch/
+memory/
+.env
+.env.*
+secrets/
+node_modules/
+.DS_Store
+*.log
