@@ -7,7 +7,8 @@ updated: 2026-12-31
 # 00 · Charter（目标、范围、SLO）
 
 > 本文是 exchange 的顶层边界；所有领域/架构设计都不得与之冲突。
-> 本目录已按架构基线 V1.1、评审意见 V1 与 V2 重构稿整理；V2 总体仍待冻结。
+> 本目录已按架构基线 V1.1、评审意见 V1 与 V2 重构稿整理；V2 已由
+> [ADR-0020](../03-decisions/ADR-0020-v2-architecture-freeze.md) 冻结为下一阶段开发基线（Q33）。
 > 未确认或冲突项见 [`../09-open-questions/README.md`](../09-open-questions/README.md) 与
 > [`../09-open-questions/v2-open-items.md`](../09-open-questions/v2-open-items.md)。
 

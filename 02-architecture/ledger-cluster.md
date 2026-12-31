@@ -1,12 +1,12 @@
 ---
-status: draft
+status: approved
 owner: TBD
 updated: 2026-12-31
 ---
 
 # Ledger 集群与状态机（V2）
 
-> **V2 架构（2026-12-31 同步，待冻结）**：Ledger 是唯一交易状态权威。V2 已确认采用固定数量
+> **V2 架构（2026-12-31 同步；V2 已冻结，ADR-0020）**：Ledger 是唯一交易状态权威。V2 已确认采用固定数量
 > Ledger JRaft Groups（Multi-Raft）承载多个 virtual user shard；MySQL Projection Checkpoint
 > 必须进入状态机并纳入 Snapshot（ADR-0011）。Group 数量、持久化介质、fsync/group commit、
 > Snapshot 周期与备份目标仍待确认。
@@ -19,8 +19,8 @@ updated: 2026-12-31
 | 分片主键 | userId / virtualUserShard | symbol |
 | 状态 | Account、Reservation、Order、Position、Ledger | OrderBook、价格队列、撮合订单 |
 | 权威 | 资金/仓位/交易订单状态 | 订单簿和成交顺序 |
-| 输入 | OrderIntent、Trade、CancelResult、Funding、Liquidation | OrderReady、CancelReady、Risk/Config 命令 |
-| 输出 | OrderReady、Settlement、Position/Account Event | Trade、Depth、OrderLifecycle |
+| 输入 | `ledger.user-command`、Trade、CancelResult、Funding、Liquidation | `ledger.matching-command`、Risk/Config 命令 |
+| 输出 | `ledger.matching-command`、Settlement、Position/Account Event | Trade、Depth、OrderLifecycle |
 | 持久化 | Ledger WAL/Raft + Snapshot | Matching Raft Log + Snapshot |
 | 不负责 | 订单簿撮合 | 账户资金结算 |
 
@@ -177,7 +177,6 @@ snapshot duration/size、用户热点分布、单用户命令率、锁/版本冲
 
 ## 11. 待决策
 
-- V2 是否冻结（Q33）；
 - Ledger Multi-Raft Group 数量、virtual shard 数量、节点拓扑、迁移（ADR-0011）；
 - Ledger 持久化介质：WAL 是否必须 fsync 后才确认冻结、是否允许 group commit、Snapshot 频率、
   日志保留、跨机房备份（V2 §29.1 第 2 条）；

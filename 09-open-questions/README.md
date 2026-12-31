@@ -10,9 +10,10 @@ updated: 2026-12-31
 > 拍板后：把结论写进对应领域/架构文档或新增 ADR，并把本文状态改为 resolved。
 > **本页不替团队裁决。**
 >
-> **V2 更新（2026-12-31）**：V2 重构稿标注「待业务决策冻结」；V2 已明确确认的
+> **V2 更新（2026-12-31）**：用户已决定 V2 为下一阶段开发基线（Q33），见
+> [ADR-0020](../03-decisions/ADR-0020-v2-architecture-freeze.md)；V2 已明确确认的
 > Multi-Raft/Projection Checkpoint/Position B 已固化 ADR-0011/0012/0013。V2 §29 的 30 项
-> 待确认事项见 [v2-open-items.md](v2-open-items.md)。V2 总体是否冻结见 Q33。
+> 待确认事项见 [v2-open-items.md](v2-open-items.md)，其中未确认项仍 open。
 >
 > **开发规范更新（2026-12-31）**：开发规范与约束汇总的 29 项待拍板项见
 > [standards-open-items.md](standards-open-items.md)（S1–S29）；原文历史冲突/过时项已标 draft。
@@ -21,7 +22,7 @@ updated: 2026-12-31
 
 | 文档 | 内容 | 状态 |
 |---|---|---|
-| [v2-open-items.md](v2-open-items.md) | V2 §29 的 30 项待确认 + V2 冻结（Q33） | draft |
+| [v2-open-items.md](v2-open-items.md) | V2 §29 未决项（Q33 已 resolved） | draft |
 | [standards-open-items.md](standards-open-items.md) | 开发规范与约束 §10 的 29 项（S1–S29） | draft |
 | [conflicts.md](conflicts.md) | 源文档冲突/未定义项（Q8–Q12、Q30–Q32） | draft |
 | [review-p0.md](review-p0.md) | 评审 P0-1 至 P0-10 问题与建议 | draft |
@@ -51,10 +52,10 @@ updated: 2026-12-31
 | Q15 | 强平/ADL/保险基金跨分片与会计 | 清算正确性 | 部分：V2 有 Ledger/独立保险基金；参数/账务待定 | [review-p0.md](review-p0.md) |
 | Q16 | 容量/NFR/SLO/多 AZ/DR 证明 | 上线验收 | open（P0-10） | [review-p0.md](review-p0.md) |
 | Q17 | 持仓唯一键与 `margin_mode` | 仓位模型 | resolved：V2 Position B，positionId（ADR-0012） | [ADR-0012](../03-decisions/ADR-0012-position-model-b.md) |
-| Q18 | `cross_margin_account` 冗余字段 | 资金权威 | V2 设计已取代；待冻结（MySQL 投影字段仍需设计） | [v2-open-items.md](v2-open-items.md) |
+| Q18 | `cross_margin_account` 冗余字段 | 资金权威 | V2 设计已取代；待确认（MySQL 投影字段仍需设计） | [v2-open-items.md](v2-open-items.md) |
 | Q19 | 幂等/去重状态与 Outbox 清理 | 内存/DB 容量 | open | [review-p1.md](review-p1.md) |
 | Q20 | 200 笔挂单计数唯一写者 | 计数正确性 | open：V2 未重新确认该限制/计数 | [v2-open-items.md](v2-open-items.md) |
-| Q21 | 用户库多写者与统一事件顺序 | 并发正确性 | V2 设计已解决：Ledger 唯一写状态，MySQL Projector 只写投影；待冻结 | [v2-open-items.md](v2-open-items.md) |
+| Q21 | 用户库多写者与统一事件顺序 | 并发正确性 | V2 设计已解决：Ledger 唯一写状态，MySQL Projector 只写投影；待确认 | [v2-open-items.md](v2-open-items.md) |
 | Q22 | 事件 ID 确定性 | 主备一致性 | 部分：Matching eventId 规则已确定（ADR-0016）；Ledger/其他事件仍待 | [review-p1.md](review-p1.md) |
 | Q23 | 权益/保证金口径 | 保证金/强平 | 部分：V2 公式/Account 模型；口径细节待定 | [financial-gaps.md](financial-gaps.md) |
 | Q24 | Hedge 对冲抵扣/组合保证金 | 风险计算 | open | [financial-gaps.md](financial-gaps.md) |
@@ -66,7 +67,7 @@ updated: 2026-12-31
 | Q30 | `contract-trade` key 与 Trade/OrderLifecycle 顺序 | 结算顺序 | 建议：统一 `matching.execution-event`（ADR-0018 draft）；最终 Topic 决议待定 | [conflicts.md](conflicts.md) |
 | Q31 | V2 `order.intent`/`order.cancel-intent` 与 Q8 合并决定冲突 | 同币对顺序 | resolved 方向：统一 `ledger.user-command`（ADR-0014） | [conflicts.md](conflicts.md) |
 | Q32 | V2 Ledger→Matching 的 OrderReady/CancelReady 跨 Topic 顺序 | 同币对顺序 | resolved 方向：统一 `ledger.matching-command`（ADR-0015）；多 Ledger Group 汇聚顺序 open | [conflicts.md](conflicts.md) |
-| Q33 | V2 架构是否冻结为开发基线 | 全局 | open | [v2-open-items.md](v2-open-items.md) |
+| Q33 | V2 架构是否冻结为开发基线 | 全局 | resolved：V2 冻结为下一阶段开发基线（ADR-0020） | [ADR-0020](../03-decisions/ADR-0020-v2-architecture-freeze.md) |
 
 ## 已确认/仍有效的高层决策
 

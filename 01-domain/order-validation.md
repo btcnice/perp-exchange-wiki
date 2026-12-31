@@ -38,12 +38,12 @@ updated: 2026-12-31
 4. 当前 Position、活动订单、可平数量、用户风险限制；
 5. 计算初始保证金和手续费预留；Cross/Isolated 使用不同资金归属；
 6. 同一 Ledger Apply 原子执行：available → hold/reservation；订单；订单版本；Ledger Entry；
-   ORDER_READY Outbox；
+   `ledger.matching-command` Outbox；
 7. 成功后订单状态 `READY_TO_ROUTE`；
 8. Ledger Event Publisher 发布 `ledger.matching-command`（Key=symbol；下单/撤单统一）。
 
-原子不变量：Ledger 没有成功建立 reservation，就不能存在可被 Matching 消费的 ORDER_READY；
-ORDER_READY 已发布，Ledger 必须能通过 Snapshot/Log 恢复出对应冻结和订单。
+原子不变量：Ledger 没有成功建立 reservation，就不能存在可被 Matching 消费的
+`ledger.matching-command`；命令已发布，Ledger 必须能通过 Snapshot/Log 恢复出对应冻结和订单。
 
 ## 3. 精度与最小名义价值
 

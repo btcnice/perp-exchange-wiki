@@ -1,12 +1,12 @@
 ---
-status: draft
+status: approved
 owner: TBD
 updated: 2026-12-31
 ---
 
 # 数据架构、历史投影与存储（V2）
 
-> **V2 架构（2026-12-31 同步，待冻结）**：Ledger 是唯一交易状态权威；MySQL 是历史记录/
+> **V2 架构（2026-12-31 同步；V2 已冻结，ADR-0020）**：Ledger 是唯一交易状态权威；MySQL 是历史记录/
 > 查询投影；TDengine 保存行情 tick/K 线/资金费历史；Redis 只做可重建缓存。MySQL 投影不能
 > 写回 Ledger。V1.1 的「MySQL 资金权威/当前状态与历史混用」模型已被取代。
 > 详细 Ledger WAL/Snapshot/投影协议见 [ledger-cluster.md](ledger-cluster.md)。

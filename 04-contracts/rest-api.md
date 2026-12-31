@@ -1,14 +1,15 @@
 ---
-status: draft
+status: deprecated
 owner: TBD
 updated: 2026-12-31
 ---
 
 # REST API 设计规范
 
-> 来源：开发规范与约束汇总 §4.1–§4.3、§4.4（API 版本部分）。原文为历史规范，部分
-> 建议已更新；所有内容 draft，需接口评审。现有 V2 市场/交易 API 见
-> [rest-and-websocket.md](rest-and-websocket.md)。
+> **deprecated（2026-12-31）**：通用 REST 设计规范；当前 V2 REST/WS 契约以
+> [rest-and-websocket.md](rest-and-websocket.md) 为准，本页保留历史。
+> 来源：开发规范与约束汇总 §4.1–§4.3、§4.4（API 版本部分）。原文为历史规范，部分建议
+> 已更新；历史内容非当前接口基线。
 
 ## 1. URI 与资源模型
 

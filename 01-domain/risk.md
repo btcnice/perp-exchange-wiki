@@ -6,7 +6,7 @@ updated: 2026-12-31
 
 # 风控（Risk Monitor 与风险数据）
 
-> **V2 架构（2026-12-31 同步，待冻结）**：Risk Monitor 订阅 Ledger 的 Account/Position/
+> **V2 架构（2026-12-31 同步；V2 已冻结，ADR-0020）**：Risk Monitor 订阅 Ledger 的 Account/Position/
 > Reservation 事件与 Mark Price，维护风险快照；只输出判断和命令，不直接写 Ledger。V2
 > 延续风控模式 A、梯度减仓 A、ADL A。保证金公式、强平、ADL、保险基金见
 > [margin-and-liquidation.md](margin-and-liquidation.md)。

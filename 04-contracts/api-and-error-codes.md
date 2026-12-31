@@ -6,8 +6,9 @@ updated: 2026-12-31
 
 # API 版本、统一响应与业务错误码
 
+> **当前 API/错误码标准**；[error-codes.md](error-codes.md) 已 deprecated（保留错误类别/历史）。
 > 来源：开发规范与约束汇总 §4.4、§5、§10 第 4/5 条。原文各业务域都使用 `1000~9999`
-> 会冲突；需重新划分并记录 ADR。现有错误类别见 [error-codes.md](error-codes.md)。
+> 会冲突；需重新划分并记录 ADR。
 
 ## 1. API 版本
 

@@ -6,7 +6,7 @@ updated: 2026-12-31
 
 # 06 · Runbooks
 
-> **V2 架构（2026-12-31 同步，待冻结）**：新增 Ledger Leader 故障切换、MySQL 历史投影重建、
+> **V2 架构（2026-12-31 同步；V2 已冻结，ADR-0020）**：新增 Ledger Leader 故障切换、MySQL 历史投影重建、
 > NATS/TDengine 故障等场景；MySQL 不再是资金权威，恢复必须以 Ledger WAL/Snapshot 为准。
 
 | 文档 | 场景 | 状态 |

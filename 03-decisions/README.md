@@ -6,12 +6,13 @@ updated: 2026-12-31
 
 # 03 · 架构决策记录（ADR）
 
-> 2026-12-31 同步 V2.0 架构重构稿。V2 源文档标注「待业务决策冻结」，因此 V2 总体 ADR-0010
-> 为 draft；V2 中明确确认的 Ledger Multi-Raft、MySQL Projection Checkpoint、Position B 与
-> 保留的交易模型分别固化到 ADR-0011/0012/0013。
+> 2026-12-31 同步 V2.0 架构重构稿。V2 中明确确认的 Ledger Multi-Raft、MySQL Projection
+> Checkpoint、Position B 与保留的交易模型分别固化到 ADR-0011/0012/0013。
 > **2026-12-31 追加**：Q8/Q9/Q10/Q11/Q12/Q30/Q31/Q32 决议已同步，目标规模调整为 256 个币对，
 > 固化到 ADR-0014 至 ADR-0018（ADR-0018 为 Q30 建议，保持 draft）。V1.1 及 V2 中被取代的
 > ADR 已标记 deprecated。
+> **2026-12-31 冻结**：用户决定 V2 为下一阶段开发基线（Q33），见 ADR-0020；V2 总体 ADR-0010
+> 随之 approved。V2 §29 未决项仍 open。
 > **2026-12-31 规范同步**：开发规范与约束汇总中的「NATS 不启用 JetStream」已由 ADR-0019
 > 固化；其余规范/安全建议均先为 draft。
 
@@ -26,7 +27,7 @@ updated: 2026-12-31
 | [ADR-0007](ADR-0007-dynamic-symbol-listing.md) | 动态新增币对与 Group 生命周期 | approved | V1.1；V2 §26.3 扩展 |
 | [ADR-0008](ADR-0008-command-stream-and-order-partitions.md) | 下单/撤单合并命令流与订单入口 256 分区 | deprecated | 2026-12-27 决议；2026-12-31 由 ADR-0014 取代 |
 | [ADR-0009](ADR-0009-user-settlement-order.md) | 用户结算顺序：按用户串行、用户间并行 | approved | 用户决议 Q12（2026-12-27）；V2 一致 |
-| [ADR-0010](ADR-0010-v2-ledger-authority.md) | V2 权威与数据平面：Ledger 实时权威、MySQL 历史投影、TDengine 行情时序、NATS 实时分发 | draft | V2 §1–§5、§6、§9–§13、§19–§23、§25、§30 |
+| [ADR-0010](ADR-0010-v2-ledger-authority.md) | V2 权威与数据平面：Ledger 实时权威、MySQL 历史投影、TDengine 行情时序、NATS 实时分发 | approved | V2 §1–§5、§6、§9–§13、§19–§23、§25、§30；ADR-0020 冻结 |
 | [ADR-0011](ADR-0011-ledger-multiraft-and-projection-checkpoint.md) | Ledger Multi-Raft Groups 与 MySQL Projection Checkpoint | approved | V2 §6.2、§6.3、§29.1（明确确认） |
 | [ADR-0012](ADR-0012-position-model-b.md) | Position 多独立仓位模型（V2 已确认 B） | approved | V2 §14.3、§29.1 第 3 条 |
 | [ADR-0013](ADR-0013-v2-retained-trading-model.md) | V2 保留的交易模型（USDT 本位线性永续、Hedge、Cross + Isolated） | approved | V2 §1.1、§29.5 第 22 条 |
@@ -36,8 +37,9 @@ updated: 2026-12-31
 | [ADR-0017](ADR-0017-user-sequence.md) | Q12 `userSequence` 由 Ledger Apply 生成 | approved | 2026-12-31 决策记录 Q12（跨 Topic 屏障待定义） |
 | [ADR-0018](ADR-0018-matching-execution-event.md) | Q30 建议：Trade 与 OrderLifecycle 合并为 `matching.execution-event` | draft | 2026-12-31 决策记录 Q30（建议方案，待最终 Topic 决议） |
 | [ADR-0019](ADR-0019-nats-no-jetstream.md) | NATS 不启用 JetStream 持久化 | approved | 开发规范与约束汇总 §1.7/§10 第 28 条（已决定） |
+| [ADR-0020](ADR-0020-v2-architecture-freeze.md) | V2 架构冻结为下一阶段开发基线（Q33） | approved | 用户决定 2026-12-31；V2 §1–§30；ADR-0010 至 ADR-0019 |
 
-> ADR-0010 是 V2 总体方向，保持 draft；V2 未冻结前不得据此开发。V2 的后续待决项见
+> V2 已由 ADR-0020 冻结为下一阶段开发基线；ADR-0010 为 approved。V2 §29 的未决项仍见
 > [`../09-open-questions/v2-open-items.md`](../09-open-questions/v2-open-items.md)。
 
 模板：[`../templates/adr.md`](../templates/adr.md)

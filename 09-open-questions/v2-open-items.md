@@ -6,20 +6,21 @@ updated: 2026-12-31
 
 # V2 架构重构稿 · 待确认项
 
-> 来源：V2 §29「待确认需求与关键决策」（30 项）。V2 源文档自身标注
-> 「V2.0 架构重构稿（待业务决策冻结）」，以下均按源文档登记，**未擅自拍板**。
+> 来源：V2 §29「待确认需求与关键决策」（30 项）。V2 已由 ADR-0020 冻结为下一阶段开发
+> 基线（Q33）；以下按 V2 源文档登记，**未擅自拍板**。
 > 已明确确认的子项：Ledger Multi-Raft 路线 A（ADR-0011）、MySQL Projection Checkpoint 进
 > 状态机/Snapshot（ADR-0011）、Position B（ADR-0012）、继续支持 Hedge/Cross/Isolated
 > （ADR-0013）。
 > **2026-12-31 追加**：Q8/Q9/Q10/Q11/Q12/Q30/Q31/Q32 决议见 ADR-0014 至 ADR-0018；其中
 > 用户命令流/256 币对一币对一分区、Matching Gateway、Matching eventId/Outbox 原则、
 > userSequence 由 Ledger Apply 生成已确定方向/原则；Q30 `matching.execution-event` 仍为建议。
-> 本页 V2 §29 的其余参数/协议仍 open。
+> 本页 V2 §29 的其余参数/协议仍 open，不因 V2 冻结自动关闭。
 
-## 0. 最高优先级：V2 架构冻结（Q33）
+## 0. V2 架构冻结（Q33）— 已 resolved
 
-V2 是否作为下一阶段开发冻结基线？在冻结前，ADR-0010 与 V2 相关文档保持 draft；V1.1 的
-ADR-0002/0003/0004/0006 已 deprecated。冻结后需逐篇评审/更新 approved 状态。
+用户已于 2026-12-31 决定：V2 作为下一阶段开发基线，见
+[ADR-0020](../03-decisions/ADR-0020-v2-architecture-freeze.md)；ADR-0010 随之 approved。
+V1.1 的 ADR-0002/0003/0004/0006 保持 deprecated。V2 §29 其余未决项仍 open，见下。
 
 ## 1. Ledger 核心决策（V2 §29.1）
 

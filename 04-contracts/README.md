@@ -8,9 +8,10 @@ updated: 2026-12-31
 
 接口、事件 schema、错误码的唯一文档。
 
-> **2026-12-31 决议**：目标 256 币对/256 Partition 一币对一分区；OMS→Ledger 统一
-> `ledger.user-command`，Ledger→Matching 统一 `ledger.matching-command`；Matching Gateway；
-> Q30 建议 `matching.execution-event`（ADR-0018 draft）。合同、字段、错误码仍需冻结。
+> **2026-12-31 决议**：V2 已由 ADR-0020 冻结；目标 256 币对/256 Partition 一币对一分区；
+> OMS→Ledger 统一 `ledger.user-command`；Ledger→Matching 统一 `ledger.matching-command`；
+> Matching Gateway；Q30 建议 `matching.execution-event`（ADR-0018 draft）。合同、字段、错误码
+> 仍按各自状态评审/冻结。
 
 ## 文档索引
 
@@ -19,10 +20,13 @@ updated: 2026-12-31
 | [event-schema.md](event-schema.md) | V2 envelope、`ledger.user-command`、`ledger.matching-command`、执行事件/Posting、Depth、Kline、幂等键 | draft |
 | [order-command.md](order-command.md) | 订单请求字段、Hedge 语义、命令流、API 路径 | draft |
 | [rest-and-websocket.md](rest-and-websocket.md) | V2 交易/行情 REST、WS 频道、NATS Subject、重连/cursor | draft |
-| [rest-api.md](rest-api.md) | REST 设计：URI/资源/HTTP 状态码/Header/条件请求 | draft |
+| [rest-api.md](rest-api.md) | REST 设计：URI/资源/HTTP 状态码/Header/条件请求（历史） | deprecated |
 | [api-and-error-codes.md](api-and-error-codes.md) | API 版本、统一响应、错误码分段冲突 | draft |
 | [boss-admin-pagination.md](boss-admin-pagination.md) | BOSS 后台分页查询规范（历史+新 DTO 建议） | draft |
-| [error-codes.md](error-codes.md) | 错误码/拒绝原因（尚未定义，整理错误类别） | draft |
+| [error-codes.md](error-codes.md) | 错误码/拒绝原因（尚未定义，整理错误类别；历史） | deprecated |
+
+> 去重决定（2026-12-31）：`rest-api.md`、`error-codes.md` 标 deprecated（保留历史）；当前分别
+> 以 `rest-and-websocket.md`、`api-and-error-codes.md` 为准。
 
 ## 现有约定
 
@@ -37,7 +41,6 @@ updated: 2026-12-31
 
 ## 待定义
 
-- V2 是否冻结（Q33）；
 - Q30 `matching.execution-event` 最终 Topic 决议；
 - 多 OMS 入口排序、Gateway ACK/Offset/fencing、多 Ledger Group 汇聚顺序；
 - 事件 envelope 最终字段与版本兼容；

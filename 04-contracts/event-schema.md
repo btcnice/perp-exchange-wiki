@@ -6,6 +6,7 @@ updated: 2026-12-31
 
 # 事件 Schema（V2 草案）
 
+> **V2 已由 ADR-0020 冻结；本文件因最终 Schema/Q30 仍为 draft。**
 > **2026-12-31 决议**：目标 256 币对/256 Partition 一币对一分区；OMS→Ledger 统一
 > `ledger.user-command`，Ledger→Matching 统一 `ledger.matching-command`；Matching Gateway；
 > Q30 建议 Trade+OrderLifecycle 统一 `matching.execution-event`（ADR-0018 draft）。统一
@@ -207,7 +208,6 @@ V2 要求 Kline payload 带 `barVersion`、`startTime`、`isClosed`、`sourceSeq
 
 ## 9. 待决策
 
-- V2 是否冻结（Q33）；
 - Q30 `matching.execution-event` 最终 Topic 决议；
 - 多 OMS 入口排序协议、Gateway ACK/Offset/fencing、多 Ledger Group 汇聚顺序；
 - envelope 最终字段/版本；

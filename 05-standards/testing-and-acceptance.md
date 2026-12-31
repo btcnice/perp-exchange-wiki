@@ -6,10 +6,12 @@ updated: 2026-12-31
 
 # 测试与验收规范
 
-> **V2 架构（2026-12-31 同步，待冻结）**：V2 §27.4 给出了 Ledger/Matching/Settlement/
-> Liquidation/ADL/Market/TDengine/NATS/WS 的测试清单。V2 总体仍为 draft，未冻结前不能作为
-> 最终验收依据。本页整理 V1.1 §20.2、§30.3、§30.4、评审意见 V1 与 V2 §27.4 的测试/演练
-> 要求。测试不是「跑通一次」：关键链路必须有确定性回放、故障注入和对账。
+> **当前 V2 测试/验收标准**；[testing.md](testing.md) 已 deprecated（通用六层测试历史稿）。
+> **V2 架构（2026-12-31 同步；V2 已冻结，ADR-0020）**：V2 §27.4 给出了 Ledger/Matching/Settlement/
+> Liquidation/ADL/Market/TDengine/NATS/WS 的测试清单。V2 已由 ADR-0020 冻结；本页仍为
+> draft，未确认的阈值/验收标准不能当作最终验收依据。本页整理 V1.1 §20.2、§30.3、§30.4、
+> 评审意见 V1 与 V2 §27.4 的测试/演练要求。测试不是「跑通一次」：关键链路必须有确定性回放、
+> 故障注入和对账。
 
 ## 1. 基本原则
 
@@ -94,6 +96,13 @@ updated: 2026-12-31
 - Depth 不进入 Ledger 结算链路；
 - Ledger → Matching 统一 `ledger.matching-command` 并带 orderVersion；
 - 事件 schemaVersion、routeVersion 和兼容升级策略明确。
+
+## 1.5 六层测试（历史 testing.md 摘要）
+
+1. Unit；2. Integration；3. Property；4. Fault Injection；5. Load；6. Security。
+核心公式、状态机、边界条件、消息重复/超时/节点宕机/网络分区必须有自动化验证；金融不变量
+（用户总权益、买卖双方成交量、累计成交≤下单量、重复 Fill 不重复记账等）按账户模型定义并
+纳入测试。详细历史草稿见 [testing.md](testing.md)（deprecated）。
 
 ## 2. OMS / 订单 / 资金
 
@@ -203,7 +212,7 @@ updated: 2026-12-31
 2. Matching Gateway 方向已定（ADR-0015）；冻结 ACK/Offset/fencing；
 3. 撮合事件 Outbox/事件 ID 原则已定（ADR-0016）；冻结路线 A/B 与恢复协议；
 4. 用户串行、`userSequence` 只由 Ledger Apply 生成（ADR-0009/0017）；用户库单一写者由
-   V2 Ledger 模型承担（Q21 待冻结确认）；
+   V2 Ledger 模型承担（Q21 待确认）；
 5. 补资金费率、复式记账、舍入规则；
 6. 定正式 Risk Tier、强平、ADL、保险基金参数；
 7. 定 NFR/SLO/容量输入，补 256 Group 部署核算。

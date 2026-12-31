@@ -1,13 +1,15 @@
 ---
-status: draft
+status: deprecated
 owner: TBD
 updated: 2026-12-31
 ---
 
 # 应用安全规范（历史基线 + 修订建议）
 
-> 来源：开发规范与约束汇总 §5.1、§5.2、§10 第 7/8 条。原文为 2018 年安全规范；部分要求
-> 偏弱或过时，已标修订建议。所有内容仍为 draft，需安全评审。**本页不复制任何凭据、明文密码
+> **deprecated（2026-12-31）**：历史 web/应用安全基线；当前安全标准见
+> [exchange-security.md](exchange-security.md) 与 [rest-api-security.md](rest-api-security.md)，
+> 本页保留历史。原文为 2018 年安全规范；部分要求偏弱或过时。
+> 来源：开发规范与约束汇总 §5.1、§5.2、§10 第 7/8 条。**本页不复制任何凭据、明文密码
 > 或内部 secret**。
 
 ## 1. 历史要求

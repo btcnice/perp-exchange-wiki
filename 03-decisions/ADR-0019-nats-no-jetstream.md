@@ -37,7 +37,7 @@ NATS 不得替代资金事件的权威来源。**
 - 所有需要离线重放的消息必须由 Kafka/WAL/Snapshot 等持久化层承载；
 - 需要更新 market-data-and-push、data-architecture、v2-open-items、source-open-items 等；
 - 需要明确 NATS Subject/ACL、慢消费者、断线重连和 REST 补偿；
-- 与 ADR-0010（V2 总体仍 draft）并存：本 ADR 固化其中已明确决定的一项。
+- 与 ADR-0010 并存：本 ADR 固化其中已明确决定的一项；V2 后由 ADR-0020 冻结为开发基线。
 
 ## 来源
 

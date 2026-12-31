@@ -1,14 +1,14 @@
 ---
-status: draft
+status: deprecated
 owner: TBD
 updated: 2026-12-31
 ---
 
 # 测试规范（P1-9）
 
+> **deprecated（2026-12-31）**：通用六层测试规范；当前 V2 测试/验收以
+> [testing-and-acceptance.md](testing-and-acceptance.md) 为准，本页保留历史。
 > 来源：开发规范与约束汇总 §8A P1-9（工程规范升级建议，2026-12-31，待评审）。
-> 现有 V1/V2 测试与验收清单见 [testing-and-acceptance.md](testing-and-acceptance.md)；
-> 本页补充工程规范升级建议的六层测试与金融不变量。
 
 ## 1. 六层测试
 

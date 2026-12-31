@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 owner: TBD
 updated: 2026-12-31
 ---
@@ -105,7 +105,7 @@ updated: 2026-12-31
 - Kafka 不是资金/撮合状态权威；
 - 至少一次 + 业务幂等，不宣称端到端 exactly-once。
 
-## 8. 待决策/未冻结
+## 8. 待决策（仍 open；V2 冻结不自动关闭）
 
 - 多 OMS 实例并发时的用户入口排序/序号协议（Q8 剩余）；
 - Matching Gateway ACK 精确语义、Offset 提交、租约/fencing（Q10 剩余）；
@@ -115,7 +115,7 @@ updated: 2026-12-31
 - `funding.settlement-command`、`liquidation.user-command`、`insurance.user-command` 等是否
   进一步合并/拆分；
 - Broker/副本/Leader 布局、容量/retention、迁移屏障细节；
-- V2 是否冻结（Q33）。
+
 
 ## 来源
 

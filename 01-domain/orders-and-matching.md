@@ -21,7 +21,7 @@ updated: 2026-12-31
 
 ## 2. 订单模型
 
-架构基线 §4.1 的请求字段（V2 OrderIntent 仍沿用）：
+架构基线 §4.1 的请求字段（V2 `ledger.user-command` payload 仍沿用）：
 
 | 字段 | 说明 |
 |---|---|
@@ -59,7 +59,7 @@ positionId。
 1. 客户端提交 `NewOrderRequest`；
 2. Gateway 鉴权、限流、协议字段校验；
 3. OMS 校验 symbol、基础精度格式、clientOrderId 是否重复（入口层幂等保护）；
-4. OMS 生成 OrderIntent/命令，写入可靠 Outbox 或 Kafka Producer 事务边界，发送
+4. OMS 生成 `ledger.user-command`，写入可靠 Outbox 或 Kafka Producer 事务边界，发送
    `ledger.user-command`（Key=userId；下单/撤单同一 Topic）；
 5. 此时订单处于 `PENDING_LEDGER`，不能返回「已进入撮合」，可返回已受理/处理中。
 
@@ -73,12 +73,13 @@ Ledger 按 userId 路由：
 4. 检查当前 Position、活动订单、可平数量、用户风险限制；
 5. 计算初始保证金和手续费预留；Cross/Isolated 使用不同资金归属；
 6. 同一次 Ledger Apply 原子执行：available → hold/reservation；建立订单；增加订单版本；
-   写 Ledger Entry；生成 `ORDER_READY` Outbox；
+   写 Ledger Entry；生成 `ledger.matching-command` Outbox；
 7. Apply 成功后订单状态变为 `READY_TO_ROUTE`；
 8. Ledger Event Publisher 发布 `ledger.matching-command`（Key=symbol；下单/撤单/强平统一）。
 
-原子不变量：如果 Ledger 没有成功建立 reservation，不能存在可被 Matching 消费的 ORDER_READY；
-如果 ORDER_READY 已发布，Ledger 必须能通过 Snapshot/Log 恢复出对应冻结和订单。
+原子不变量：如果 Ledger 没有成功建立 reservation，不能存在可被 Matching 消费的
+`ledger.matching-command`；如果命令已发布，Ledger 必须能通过 Snapshot/Log 恢复出对应冻结和
+订单。
 
 ### 阶段 C：撮合
 
@@ -151,9 +152,8 @@ Ledger 预留基于保护价格估算的资金/手续费；撮合按保护价格
 
 Matching 输入（V2 §8.2）：
 
-- `ORDER_READY`：Ledger 已冻结并批准；
-- `CANCEL_READY`：Ledger 已记录撤单请求；
-- `LIQUIDATION_ORDER_READY` / `ADL_ORDER_READY`：Ledger 已确认仓位、数量和 fencing；
+- `ledger.matching-command`（支持 `PLACE_ORDER`、`CANCEL_ORDER`、`LIQUIDATION_ORDER`、
+  `REDUCE_ONLY_ORDER`）；
 - Config activation / trading halt 等受控命令。
 
 Matching 输出（V2 §8.3）：
@@ -190,7 +190,7 @@ Ledger 管理；是否保留 200 笔限制、如何计数、条件单是否计�
 ## 10. 不变量
 
 - Ledger 未冻结成功前，订单不能进入 Matching；
-- Matching 只消费 Ledger 已批准的 ORDER_READY/CANCEL_READY/LIQUIDATION_ORDER_READY；
+- Matching 只消费 Ledger 已批准的 `ledger.matching-command`；
 - Matching 只产生撮合事实，不直接改资金/仓位；
 - 同一订单累计成交量 ≤ 下单量；
 - 同一日志序列与同一初始状态下，所有副本 Apply 得到相同状态；
@@ -201,19 +201,18 @@ Ledger 管理；是否保留 200 笔限制、如何计数、条件单是否计�
 ## 11. 验收（V1.1/V2 测试清单摘录）
 
 - 同币对消息顺序；
-- 重复 OrderIntent 不重复冻结；
+- 重复 `ledger.user-command` 不重复冻结；
 - 并发下单抢同一余额不能超额冻结；
 - Ledger Apply 中途故障/Leader 切换恢复一致；
 - 部分成交、撤单竞争、手续费差额释放；
 - Matching Trade 重发、Ledger Posting 重发；
-- 同 symbol 的 ORDER_READY/CANCEL_READY 顺序；
+- 同 symbol 的 `ledger.matching-command` 顺序；
 - 深度 sequence gap 后重拉快照；
 - 多独立仓位下平仓绑定 positionId；
 - 撮合 Outbox 崩溃恢复不丢成交。
 
 ## 12. 待决策
 
-- V2 是否冻结（Q33）；
 - 多 OMS 入口排序协议（Q8 剩余）、Gateway ACK/Offset/fencing（Q10 剩余）；
 - Q30 `matching.execution-event` 最终 Topic 决议；
 - 订单状态机最终状态与两个状态机的映射；

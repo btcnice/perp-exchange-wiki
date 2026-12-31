@@ -1,17 +1,17 @@
 ---
-status: draft
+status: approved
 owner: TBD
 updated: 2026-12-31
 ---
 
 # 系统总览与端到端数据流（V2）
 
-> **V2 + 2026-12-31 决议（待冻结）**：目标 256 币对/256 Partition 一币对一分区；Ledger 实时
+> **V2 + 2026-12-31 决议（V2 已冻结，ADR-0020）**：目标 256 币对/256 Partition 一币对一分区；Ledger 实时
 > 状态机是唯一交易状态权威；OMS 只发 `ledger.user-command`，Ledger 校验并冻结后发
 > `ledger.matching-command`，Matching Gateway 路由；成交可靠进入 Ledger 结算；MySQL 是历史/
 > 查询投影；TDengine 是行情时序存储；NATS 是实时分发；Kafka 是可重放业务事件总线。
 > 总体见 ADR-0010；已确认子项见 ADR-0011/0012/0013；2026-12-31 决议见 ADR-0014 至 ADR-0018。
-> V2 源文档标注「待业务决策冻结」，未冻结前不能作为最终开发依据。
+> V2 已由 ADR-0020 冻结；V2 §29 的未决项仍 open，不能把未确认内容当作已批准参数。
 
 ## 1. V2 逻辑架构
 
@@ -20,10 +20,10 @@ V2 §2.1 的简化架构：
 ```text
 Client / REST / WS
   -> API Gateway / Auth
-  -> Order Service（OrderIntent / CancelIntent）
-  -> Kafka Order Bus
+  -> Order Service（发 ledger.user-command）
+  -> Kafka: ledger.user-command
   -> Ledger Cluster（funds / holds / orders / positions / risk / WAL+Snapshot+Raft）
-       ├── OrderReadyForMatching -> Kafka -> Matching Gateway -> JRaft Matching
+       ├── ledger.matching-command -> Kafka -> Matching Gateway -> JRaft Matching
        │        -> Trade / Depth / OrderLifecycle
        │             ├── Trade -> Ledger Trade Ingest / Apply
        │             └── Depth -> Market Data -> NATS
@@ -43,7 +43,7 @@ Risk Monitor -> Liquidation Engine -> Ledger Case/Lock -> Matching -> Trade -> L
 ```text
 Client
   -> API Gateway
-  -> Order Service（OrderIntent）
+  -> Order Service（发 ledger.user-command）
   -> Kafka: ledger.user-command（Key=userId）
   -> Ledger: Validate + Reserve/Frozen + Create Ledger Order
   -> Ledger Apply Success
@@ -65,8 +65,9 @@ Client
 
 - OMS 发送的是**下单意图**，不是已授权撮合的订单；
 - Ledger 做可用资金、订单参数、仓位方向、保证金、手续费预留和风险的最终校验；
-- Ledger 成功 Apply 冻结后产生 `ORDER_READY`；
-- Matching 只消费 `ORDER_READY`，不消费未冻结的 `ORDER_INTENT`；
+- Ledger 成功 Apply 冻结后发 `ledger.matching-command`；
+- Matching 只消费 Ledger 通过 `ledger.matching-command` 发来的已冻结命令；OMS 不直接向
+  Matching 发送订单；
 - Ledger 拒绝时发 `ORDER_REJECTED`，订单不会进入撮合。
 
 ## 3. 五条关键约束（V2 §30）
@@ -84,11 +85,11 @@ Client
 | 服务 | 核心职责 | 不负责 |
 |---|---|---|
 | API Gateway | 鉴权、限流、协议转换、请求 ID | 资金和仓位写入 |
-| Order Service / OMS | 接收下单/撤单请求、基础参数校验、生成 OrderIntent、幂等响应 | 最终资金冻结、仓位修改、直接撮合 |
+| Order Service / OMS | 接收下单/撤单请求、基础参数校验、生成 `ledger.user-command`、幂等响应 | 最终资金冻结、仓位修改、直接撮合 |
 | Ledger Service | 唯一交易状态权威；资金、冻结、订单、仓位、账本、结算、强平执行校验 | 订单簿撮合、行情 K 线 |
 | Ledger Router | userId → virtual shard → Ledger group 路由 | 业务决策 |
 | Ledger Projector | Ledger Event → MySQL 历史/查询投影 | 回写 Ledger |
-| Matching Gateway | 消费 ORDER_READY，按 symbol 路由 Raft Group | 资金冻结 |
+| Matching Gateway | 消费 `ledger.matching-command`，按 symbol 路由 Raft Group | 资金冻结 |
 | Matching Engine | 订单簿、价格时间优先撮合、订单生命周期、深度事件 | 资金/仓位结算 |
 | Matching Event Publisher | 从可恢复事件日志发布 Trade/Depth/Lifecycle | 在状态机回调里调用外部服务 |
 | Market Data Service | Trade/Depth 消费、Last、Ticker、深度组装、Kline 聚合 | 用户资金结算 |
@@ -128,8 +129,8 @@ MySQL 投影与 checkpoint 的详细协议见 [ledger-cluster.md](ledger-cluster
 [API / OMS]
   API Gateway -> Order Service -> Kafka Order Bus
 [Kafka Platform]
-  Order/Cancel Intent / Ledger-OrderReady / Matching-Trade / Settlement / Funding / Risk /
-  Liquidation / ADL Topics
+  ledger.user-command / ledger.matching-command / matching.execution-event(Q30 建议) /
+  Settlement / Funding / Risk / Liquidation / ADL Topics
 [Ledger Platform]
   Ledger Router -> Fixed Ledger JRaft Groups（Multi-Raft, WAL + Snapshot + Projection Checkpoint）
   Ledger Event Outbox -> Kafka / NATS private events
@@ -156,7 +157,7 @@ MySQL 投影与 checkpoint 的详细协议见 [ledger-cluster.md](ledger-cluster
 | 领域 | V1.1 | V2 |
 |---|---|---|
 | 资金/仓位权威 | MySQL 事务表 | Ledger 实时状态机 |
-| 下单冻结 | OMS 本地 MySQL 事务冻结后发撮合 | OMS 发 OrderIntent；Ledger 校验/冻结后发 OrderReady |
+| 下单冻结 | OMS 本地 MySQL 事务冻结后发撮合 | OMS 发 `ledger.user-command`；Ledger 校验/冻结后发 `ledger.matching-command` |
 | 订单管理 | OMS/Settlement/MySQL 分担 | Ledger 管理交易订单状态；OMS 管接入/请求/查询编排 |
 | 成交处理 | Settlement 直接更新用户 DB | Matching Trade → Ledger Apply/Settlement |
 | 历史数据 | MySQL 兼顾当前状态和历史 | MySQL 主要历史/投影 |
@@ -167,7 +168,7 @@ MySQL 投影与 checkpoint 的详细协议见 [ledger-cluster.md](ledger-cluster
 
 ## 8. 当前状态
 
-- V2 总体：**draft / 待业务决策冻结**（ADR-0010）；
+- V2 总体：**approved / 已冻结为下一阶段开发基线**（ADR-0010、ADR-0020）；
 - 已明确确认：Ledger Multi-Raft 路线 A、MySQL Projection Checkpoint 进状态机/Snapshot、
   Position B、继续支持 Hedge + Cross/Isolated（ADR-0011/0012/0013）；
 - 2026-12-31 决议：目标 256 币对/256 Partition 一币对一分区；`ledger.user-command`、
@@ -188,4 +189,4 @@ MySQL 投影与 checkpoint 的详细协议见 [ledger-cluster.md](ledger-cluster
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §1–§3、§17、§30（历史背景）。
 - 评审意见 V1：`contract_architecture_review_v1.md` §0、§一、§五、§六。
-- 相关 ADR：ADR-0010、ADR-0011、ADR-0012、ADR-0013、ADR-0014、ADR-0015、ADR-0016、ADR-0017。
+- 相关 ADR：ADR-0010、ADR-0011、ADR-0012、ADR-0013、ADR-0014、ADR-0015、ADR-0016、ADR-0017、ADR-0018、ADR-0019、ADR-0020。

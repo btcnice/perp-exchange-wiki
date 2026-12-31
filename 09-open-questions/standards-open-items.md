@@ -33,7 +33,7 @@ updated: 2026-12-31
 | S19 | 事件 Envelope/Schema 版本管理 | open；见 [05-standards/event-messaging.md](../05-standards/event-messaging.md) |
 | S20 | 各业务命令幂等键规则 | open；见 [05-standards/idempotency-and-retry.md](../05-standards/idempotency-and-retry.md) |
 | S21 | 订单/仓位/提币状态机 | open；见 [01-domain/trading-state-machines.md](../01-domain/trading-state-machines.md) |
-| S22 | Ledger/MySQL/Redis 数据权威边界 | 方向已由 V2/ADR-0010/0011 确定；细则待冻结；见 [05-standards/data-consistency.md](../05-standards/data-consistency.md) |
+| S22 | Ledger/MySQL/Redis 数据权威边界 | 方向已由 V2/ADR-0010/0011 确定；细则待确认；见 [05-standards/data-consistency.md](../05-standards/data-consistency.md) |
 | S23 | 分布式服务并发/背压规范 | open；见 [05-standards/concurrency.md](../05-standards/concurrency.md) |
 | S24 | 测试覆盖与性能验收标准 | open；见 [05-standards/testing.md](../05-standards/testing.md) |
 | S25 | CI/CD 与软件供应链安全 | open；见 [05-standards/ci-cd-security.md](../05-standards/ci-cd-security.md) |

@@ -1,12 +1,12 @@
 ---
-status: draft
+status: approved
 owner: TBD
 updated: 2026-12-31
 ---
 
 # 部署拓扑、高可用与容量验证（V2）
 
-> **V2 架构（2026-12-31 同步，待冻结）**：部署域增加固定数量 Ledger JRaft Groups、MySQL
+> **V2 架构（2026-12-31 同步；V2 已冻结，ADR-0020）**：部署域增加固定数量 Ledger JRaft Groups、MySQL
 > History Projector、TDengine、NATS；MySQL 不再是资金权威，而是历史/查询投影。V2 明确
 > Ledger Multi-Raft 路线 A 和 Projection Checkpoint 进 Snapshot，但 Group 数量、持久化
 > 介质/fsync、RPO/RTO、多 AZ/DR 仍待确认。SLO/NFR 见
@@ -18,8 +18,8 @@ updated: 2026-12-31
 [API / OMS]
   API Gateway -> Order Service -> Kafka Order Bus
 [Kafka]
-  Order/Cancel Intent / Ledger-OrderReady / Matching-Trade / Settlement / Funding / Risk /
-  Liquidation / ADL Topics
+  ledger.user-command / ledger.matching-command / matching.execution-event(Q30 建议) /
+  Settlement / Funding / Risk / Liquidation / ADL Topics
 [Ledger Platform]
   Ledger Router -> fixed Ledger JRaft Groups (Multi-Raft)
   Per Group: WAL/Raft Log + Snapshot + State Machine + MySQL Projection Checkpoint + Outbox
@@ -113,7 +113,7 @@ V1 评审 P0-10 的容量问题在 V2 仍成立，且新增 Ledger/TDengine/NATS
 
 ## 7. 必须做的压测/演练（V2 §27.4 + V1 §五）
 
-- Ledger：并发下单抢同一余额、重复 OrderIntent、Apply 中途故障/Leader 切换、部分成交/撤单
+- Ledger：并发下单抢同一余额、重复 `ledger.user-command`、Apply 中途故障/Leader 切换、部分成交/撤单
   竞争、同用户跨币对 Cross Pool 串行、资金费重复结算、账本平衡、Projection 水位；
 - Matching：Trade 重发、Posting 重发、双方一边成功/失败、symbolSequence/userSequence gap、
   Matching Outbox 崩溃恢复；
@@ -137,7 +137,6 @@ V1 评审 P0-10 的容量问题在 V2 仍成立，且新增 Ledger/TDengine/NATS
 
 ## 9. 待决策
 
-- V2 是否冻结（Q33）；
 - Ledger Group 数量/拓扑/迁移/节点分布（ADR-0011、V2 §29.1）；
 - Ledger WAL fsync/group commit、Snapshot 周期、RPO/RTO、多 AZ/DR；
 - Matching 256 Group 部署容量、Leader 分布、选主风暴；

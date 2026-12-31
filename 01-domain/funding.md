@@ -6,7 +6,7 @@ updated: 2026-12-31
 
 # 资金费率（Funding）
 
-> **V2 进展（2026-12-31 同步，待冻结）**：V2 §11.3 已给出 Funding Rate Engine 的架构分工：
+> **V2 进展（2026-12-31 同步；V2 已冻结，ADR-0020）**：V2 §11.3 已给出 Funding Rate Engine 的架构分工：
 > 计算 Premium Index、预测资金费率、上下限 clamp、利率项和结算周期；生成
 > `FundingRateUpdated`（行情展示）与 `FundingSettlementDue`（账务执行）两类事件；历史写
 > TDengine；到点向 Ledger 发送 Funding Settlement Command。**公式、参数、周期、上下限和

@@ -8,7 +8,7 @@ updated: 2026-12-31
 
 > 来源：评审意见 V1 §六「建议的修正路线」。
 > **V2 更新**：V2 重构稿部分回应了 P0（Ledger 权威、复式 Ledger Entry、Position B、资金费
-> Engine 等），但 V2 自身仍待冻结；本路线保留为 P0 检查表，具体 V2 实施顺序见
+> Engine 等）；V2 已由 ADR-0020 冻结，本路线保留为 P0 检查表，具体 V2 实施顺序见
 > [v2-implementation.md](v2-implementation.md)。
 > 评审的结论是：逻辑架构方向正确，但在补齐 P0 之前，不能据此判断能扛住
 > 1 亿用户 / 500 币对的高并发高可用（评审时目标；2026-12-31 已改为 256 币对，ADR-0014）。
@@ -21,7 +21,7 @@ updated: 2026-12-31
 2. Matching Gateway 方向已定（ADR-0015）；冻结 ACK/Offset/fencing；
 3. 撮合事件 Outbox/事件 ID 原则已定（ADR-0016）；冻结路线 A/B 与恢复协议；
 4. 用户串行、`userSequence` 由 Ledger Apply 生成（ADR-0009/0017）；用户库单一写者由 V2
-   Ledger 模型承担（待冻结）；
+   Ledger 模型承担（待确认）；
 5. 补资金费率、复式记账、舍入规则；
 6. 定正式 Risk Tier、强平、ADL、保险基金参数；
 7. 定 NFR/SLO/容量输入，补 256 Group 部署核算。

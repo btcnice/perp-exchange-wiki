@@ -1,12 +1,12 @@
 ---
-status: draft
+status: approved
 owner: TBD
 updated: 2026-12-31
 ---
 
 # Market Data、TDengine 与 NATS/WebSocket 推送（V2）
 
-> **V2 架构（2026-12-31 同步，待冻结）**：Market Data 服务统一处理 Trade/Depth、Last/Ticker、
+> **V2 架构（2026-12-31 同步；V2 已冻结，ADR-0020）**：Market Data 服务统一处理 Trade/Depth、Last/Ticker、
 > Index/Mark/Funding、Kline 聚合；时序数据写 TDengine；实时行情通过 NATS 分发，WebSocket
 > Push Node 从 NATS 订阅。V2 不再强制 Flink（Kline 聚合实现仍待确认，V2 §29.4 第 16 条）。
 > REST/WS 字段见 [../04-contracts/rest-and-websocket.md](../04-contracts/rest-and-websocket.md)；

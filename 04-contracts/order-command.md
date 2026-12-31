@@ -6,6 +6,7 @@ updated: 2026-12-31
 
 # 订单命令与请求模型（Order Command）
 
+> **V2 已由 ADR-0020 冻结；本文件仍为 draft（等待字段/排序/ACK/fencing 定稿）。**
 > **2026-12-31 决议**：目标 256 币对、256 Partition、一币对一分区；OMS 发往 Ledger 的下单/
 > 撤单统一 `ledger.user-command`（Key=userId）；Ledger 发往 Matching 统一
 > `ledger.matching-command`（Key=symbol）；Matching Gateway 路由。Q8/Q9/Q31/Q32 的方向已
@@ -48,8 +49,7 @@ Hedge Mode 四种业务动作：
 | 平空 | BUY | SHORT | CLOSE |
 
 **Position B（ADR-0012）**：平仓订单需绑定目标 `positionId`；新开仓需明确创建新 positionId
-或显式追加到已有 positionId。V2 OrderIntent/新增命令示例尚未给出 positionId 字段，属于待补
-契约。
+或显式追加到已有 positionId。V2 命令示例尚未给出 positionId 字段，属于待补契约。
 
 ## 3. 命令流与 Topic（2026-12-31 决议）
 
@@ -88,7 +88,6 @@ Hedge Mode 四种业务动作：
 
 ## 6. 待决策
 
-- V2 是否冻结（Q33）；
 - 多 OMS 入口排序协议（Q8 剩余）；
 - Gateway ACK/Offset/fencing（Q10 剩余）；
 - Q30 `matching.execution-event` 最终 Topic 决议；

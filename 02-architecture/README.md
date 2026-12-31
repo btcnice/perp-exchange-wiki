@@ -6,25 +6,25 @@ updated: 2026-12-31
 
 # 02 · 架构（Architecture）
 
-> **V2 + 2026-12-31 决议（待冻结）**：目标 256 币对/256 Partition 一币对一分区（ADR-0014）；
+> **V2 + 2026-12-31 决议（V2 已冻结，ADR-0020）**：目标 256 币对/256 Partition 一币对一分区（ADR-0014）；
 > Ledger 是唯一交易状态权威；OMS 只发 `ledger.user-command`；Ledger→Matching 统一
 > `ledger.matching-command`；Matching Gateway 路由；MySQL 是历史/查询投影；TDengine 是行情
 > 时序；NATS 是实时分发；Kafka 是可重放业务事件总线。总体见 ADR-0010；Ledger Multi-Raft/
 > Projection Checkpoint 见 ADR-0011，Position B 见 ADR-0012。
-> V2 源文档标注「待业务决策冻结」，未冻结前不能作为最终开发依据。
+> V2 §29 的未决参数/协议仍 open，不能把未确认内容当作已批准参数。
 
 ## 文档索引
 
 | 文档 | 内容 | 状态 |
 |---|---|---|
-| [system-overview.md](system-overview.md) | V2 总链路、服务边界、数据权威、部署域 | draft |
-| [ledger-cluster.md](ledger-cluster.md) | Ledger 状态机、Multi-Raft、命令、Projection Checkpoint、WAL/Snapshot | draft |
-| [matching-cluster.md](matching-cluster.md) | Matching 输入/输出、Matching Gateway、四水位、Outbox | draft |
-| [kafka-topics.md](kafka-topics.md) | V2/2026-12-31 Topic、256 分区一币对一分区、顺序、Offset | draft |
-| [settlement-service.md](settlement-service.md) | V2 结算职责收敛到 Ledger、Trade Posting、Coordinator | draft |
-| [data-architecture.md](data-architecture.md) | MySQL 历史/投影、TDengine、Redis、数据保留 | draft |
-| [market-data-and-push.md](market-data-and-push.md) | Market Data、TDengine Kline、NATS、WebSocket Push | draft |
-| [deployment-and-ha.md](deployment-and-ha.md) | Ledger/Matching/Kafka/MySQL/TDengine/NATS 部署与故障恢复 | draft |
+| [system-overview.md](system-overview.md) | V2 总链路、服务边界、数据权威、部署域 | approved |
+| [ledger-cluster.md](ledger-cluster.md) | Ledger 状态机、Multi-Raft、命令、Projection Checkpoint、WAL/Snapshot | approved |
+| [matching-cluster.md](matching-cluster.md) | Matching 输入/输出、Matching Gateway、四水位、Outbox | approved |
+| [kafka-topics.md](kafka-topics.md) | V2/2026-12-31 Topic、256 分区一币对一分区、顺序、Offset | approved |
+| [settlement-service.md](settlement-service.md) | V2 结算职责收敛到 Ledger、Trade Posting、Coordinator | approved |
+| [data-architecture.md](data-architecture.md) | MySQL 历史/投影、TDengine、Redis、数据保留 | approved |
+| [market-data-and-push.md](market-data-and-push.md) | Market Data、TDengine Kline、NATS、WebSocket Push | approved |
+| [deployment-and-ha.md](deployment-and-ha.md) | Ledger/Matching/Kafka/MySQL/TDengine/NATS 部署与故障恢复 | approved |
 | [security-control-plane.md](security-control-plane.md) | 安全控制平面建议（五域/六防线/权限/监控） | draft |
 
 ## 1. 核心原则（V2 §1.3）
@@ -32,7 +32,7 @@ updated: 2026-12-31
 - **Ledger 是唯一交易状态权威**：资金、冻结、Reservation、订单状态、仓位、保证金、资金费、
   账本流水由 Ledger 决定；MySQL/Redis/TDengine/NATS 都不能成为第二套权威；
 - **撮合只决定成交事实**：Matching 维护订单簿和成交顺序，不直接改资金/仓位；
-- **冻结先于撮合**：Ledger 确认冻结和订单可执行后才发 `OrderReadyForMatching`；
+- **冻结先于撮合**：Ledger 确认冻结和订单可执行后才发 `ledger.matching-command`；
 - **成交后结算由 Ledger 执行**：Trade 可靠进入 Ledger，Ledger Apply 后产生资金/仓位/订单变化；
 - **历史投影不反向写权威状态**：MySQL Projector 只消费 Ledger/Matching 事实；
 - **事件至少一次 + 幂等**：不承诺跨 Kafka、Raft、Ledger、MySQL、NATS 的端到端 exactly-once；
@@ -61,7 +61,6 @@ Ledger/ Matching / Kafka / MySQL Projector / TDengine / NATS / WebSocket 的水�
 
 ## 4. 待决策
 
-- V2 是否冻结（Q33）；
 - Q30 `matching.execution-event` 最终 Topic 决议；
 - 多 OMS 入口排序、Gateway ACK/Offset/fencing、多 Ledger Group 汇聚顺序；
 - Ledger Group 数量/拓扑/持久化 fsync/Snapshot/备份/RPO/RTO；
@@ -81,4 +80,4 @@ Ledger/ Matching / Kafka / MySQL Projector / TDengine / NATS / WebSocket 的水�
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §1–§3、§5–§9、§13–§17、§21–§30（历史背景）。
 - 评审意见 V1：`contract_architecture_review_v1.md` §0、§一、§四、§五。
-- 相关 ADR：ADR-0010、ADR-0011、ADR-0012、ADR-0013、ADR-0014、ADR-0015、ADR-0016、ADR-0017、ADR-0018。
+- 相关 ADR：ADR-0010、ADR-0011、ADR-0012、ADR-0013、ADR-0014、ADR-0015、ADR-0016、ADR-0017、ADR-0018、ADR-0019、ADR-0020。

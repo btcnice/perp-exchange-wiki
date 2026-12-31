@@ -55,11 +55,12 @@
 - V2 源文档：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
 - 核心变化：Ledger 实时状态机替代 MySQL 成为唯一交易状态权威；MySQL 定位为历史/查询投影；
   TDengine 承担行情时序与 K 线；NATS 承担实时行情/私有事件分发；Kafka 继续作为可重放业务
-  事件总线；OMS 只发 OrderIntent，Ledger 冻结后才产生 OrderReady；Position 采用多独立仓位
-  （Position B）。
-- **V2 仍为「待业务决策冻结」的重构稿**：ADR-0010 保持 `draft`；V1.1 中被取代的
-  ADR-0002/0003/0004/0006 已标 `deprecated`；V2 明确确认的 Ledger Multi-Raft、Projection
-  Checkpoint、Position B、保留的交易模型分别固化在 ADR-0011/0012/0013。
+  事件总线；OMS 发 `ledger.user-command`，Ledger 冻结后经 `ledger.matching-command` 发往
+  Matching Gateway；Position 采用多独立仓位（Position B）。
+- **V2 已由 ADR-0020 冻结为下一阶段开发基线（Q33）**：ADR-0010 随之 approved；V1.1 中被
+  取代的 ADR-0002/0003/0004/0006 已标 `deprecated`；V2 明确确认的 Ledger Multi-Raft、
+  Projection Checkpoint、Position B、保留的交易模型分别固化在 ADR-0011/0012/0013；
+  V2 §29 未决项仍 open。
 
 ### 2026-12-27：整理 V1.1 与评审意见 V1
 
@@ -80,14 +81,15 @@
 | Runbook | [06-runbooks/README.md](06-runbooks/README.md) |
 | 路线图 | [07-roadmap/README.md](07-roadmap/README.md) |
 | 待拍板/冲突 | [09-open-questions/README.md](09-open-questions/README.md) |
-| V2 待决项 | [09-open-questions/v2-open-items.md](09-open-questions/v2-open-items.md) |
+| V2 §29 未决项 | [09-open-questions/v2-open-items.md](09-open-questions/v2-open-items.md) |
 | 源文档登记 | [08-research/source-documents.md](08-research/source-documents.md) |
 
-**状态说明**：V2 源文档自身标注「待业务决策冻结」，因此 V2 总体 ADR-0010 为 `draft`，
-V2 相关文档不能直接作为开发依据；V2 已明确确认的子项（Ledger Multi-Raft、Projection
-Checkpoint、Position B、保留的交易模型）见 ADR-0011/0012/0013；2026-12-31 决议见
-ADR-0014 至 ADR-0018（ADR-0018 仍 draft）。评审意见 V1 的 P0 在 V2 中部分被回应、部分仍待
-拍板；V2 未冻结前不能把当前架构当作可上线/可压测通过的实现基线。
+**状态说明**：用户已于 2026-12-31 决定 V2 为下一阶段开发基线（Q33），见
+[ADR-0020](03-decisions/ADR-0020-v2-architecture-freeze.md)；V2 总体 ADR-0010 为 approved。
+已冻结的核心 V2 架构文档为 `02-architecture/` 下 approved 文档；V2 §29 的未决参数/协议
+（Q30、Gateway ACK/fencing、Outbox A/B、跨 Topic 屏障、Group/fsync/RPO/RTO、容量 SLO、
+S1–S29 规范项等）仍 open，不能把未确认内容当作已批准参数。评审意见 V1 的 P0 在 V2 中部分
+被回应、部分仍待拍板。
 
 ## 文档状态
 
@@ -104,15 +106,18 @@ ADR-0014 至 ADR-0018（ADR-0018 仍 draft）。评审意见 V1 的 P0 在 V2 �
 - 2026-12-27：用户决议 Q8/Q9/Q12：下单/撤单合并命令流、订单入口 256 分区、用户结算按
   用户串行/用户间并行，固化到 ADR-0008/ADR-0009；其中 ADR-0008 已由 ADR-0014 取代。
 - 2026-12-31：同步 V2 架构重构稿（Ledger 权威、MySQL 历史投影、TDengine、NATS、
-  Position B）；旧 ADR-0002/0003/0004/0006 标 deprecated；V2 总体待冻结。
+  Position B）；旧 ADR-0002/0003/0004/0006 标 deprecated。
+- 2026-12-31：用户决定 V2 为下一阶段开发基线（Q33），新增 ADR-0020；ADR-0010 随之 approved，
+  核心 V2 架构文档按对齐范围升级；未决项保持 open。
 - 2026-12-31：同步 Q8/Q9/Q10/Q11/Q12/Q30/Q31/Q32 决议：目标 256 币对、256 分区一币对一分区、
   `ledger.user-command`、`ledger.matching-command`、Matching Gateway、userSequence 由 Ledger
   生成；Q30 `matching.execution-event` 仍为建议（ADR-0018 draft）。
 - 2026-12-31：同步《开发规范与约束汇总》，新增 Java/分支/安全/API/错误码/术语/状态机/金融
   计算/事件/幂等/一致性/并发/测试/CI-CD 等规范；安全建议拆到安全架构/安全控制平面/安全事件
   runbook；NATS 不启用 JetStream（ADR-0019）；规范项待拍板见 S1–S29。
-- 下一步：拍板 Q30 最终 Topic、Gateway ACK/fencing、Outbox 路线 A/B、跨 Topic 业务屏障，
-  并冻结 V2（Q33）；同时评审规范待拍板项 S1–S29；冻结后再更新 approved 文档并进入开发。
+- 下一步：V2 已冻结（Q33/ADR-0020）；仍需拍板 Q30 最终 Topic、Gateway ACK/fencing、Outbox
+  路线 A/B、跨 Topic 业务屏障、Ledger 拓扑/fsync/RPO/RTO、订单/手续费/Wallet/双边一致性、
+  Kline/TDengine/NATS 参数、容量 SLO，以及 S1–S29 规范项；未确认部分不自动 approved。
 
 ## 开发流程（摘要）
 

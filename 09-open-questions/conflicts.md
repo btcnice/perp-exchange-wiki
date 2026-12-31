@@ -38,7 +38,7 @@ updated: 2026-12-31
 - Q12 原则已关闭：`userSequence` 只由 Ledger Apply 生成；跨 Topic 业务屏障/cutoff 仍 open。
 - Q30 建议统一 `matching.execution-event`；最终 Topic 决议待定（ADR-0018 draft）。
 - 旧 ADR-0008 已 deprecated（由 ADR-0014 取代）；V1 的 ADR-0003/0004 已 deprecated；V2 总体
-  见 ADR-0010。
+  见 ADR-0010，冻结见 ADR-0020。
 - 未决项开发前必须按 [review-p0.md](review-p0.md)、[v2-open-items.md](v2-open-items.md) 与
   [review-remediation.md](../07-roadmap/review-remediation.md) 的要求完成设计；本页不替团队
   选择方案。

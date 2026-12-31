@@ -1,12 +1,12 @@
 ---
-status: draft
+status: approved
 owner: TBD
 updated: 2026-12-31
 ---
 
 # 结算职责（V2：收敛到 Ledger）
 
-> **V2 架构（2026-12-31 同步，待冻结）**：V2 不再有独立的 Settlement Service 直接写用户
+> **V2 架构（2026-12-31 同步；V2 已冻结，ADR-0020）**：V2 不再有独立的 Settlement Service 直接写用户
 > MySQL 仓位。结算收敛为 Trade Fanout/Router、Ledger Trade Ingestor、Settlement Coordinator、
 > MySQL Projector 四个逻辑职责；最终结算边界是 Ledger Apply（V2 §15）。V1.1 的独立
 > Settlement Service 设计对应 ADR-0004，已 deprecated。
@@ -97,7 +97,6 @@ positionSide/action 合法、Reservation 余额充足、positionVersion 合法�
 
 ## 8. 待决策
 
-- V2 是否冻结（Q33）；
 - Trade 双边最终一致是否可接受（V2 §29.3 第 14 条）；
 - Ledger 是否作为最终结算边界（建议是）；
 - userSequence 分配与跨 Kafka Topic 合流（V2 §29.1 第 5 条）；

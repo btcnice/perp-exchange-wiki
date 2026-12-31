@@ -6,10 +6,10 @@ updated: 2026-12-31
 
 # 账本、冻结与结算（Ledger）
 
-> **V2 架构（2026-12-31 同步，待冻结）**：Ledger 实时状态机是唯一交易状态权威；
+> **V2 架构（2026-12-31 同步；V2 已冻结，ADR-0020）**：Ledger 实时状态机是唯一交易状态权威；
 > MySQL 定位为历史记录/查询投影；Redis 只做可重建缓存。V1.1 的「MySQL 是资金权威」模型
-> 已被 V2 取代，见 ADR-0010、ADR-0011。V2 自身标注「待业务决策冻结」，本页相关内容仍为
-> draft。复式记账、舍入等开放项见 [09-open-questions](../09-open-questions/README.md)。
+> 已被 V2 取代，见 ADR-0010、ADR-0011。V2 已由 ADR-0020 冻结；本页因复式记账、舍入等
+> 未确认项仍为 draft，开放项见 [09-open-questions](../09-open-questions/README.md)。
 
 ## 1. 目标与权威边界
 

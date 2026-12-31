@@ -35,11 +35,11 @@ updated: 2026-12-31
 | 项 | 内容 |
 |---|---|
 | 文件名 | `contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md` |
-| 版本/日期 | V2.0 架构重构稿（待业务决策冻结），2026-12-31 同步 |
+| 版本/日期 | V2.0 架构重构稿，2026-12-31 同步；已由 ADR-0020 冻结为下一阶段开发基线 |
 | sha256 | `9d2fa147d58691e1831b9545c77d1cf770616f30c391d4102e6f5591e3bcf104` |
 | 核心变化 | Ledger 实时状态机成为唯一交易状态权威；MySQL 定位为历史记录/查询投影；TDengine 承担行情时序与 K 线；NATS 承担实时行情/私有事件分发；Kafka 继续作为可重放业务事件总线 |
 | 已明确确认 | Ledger Multi-Raft 路线 A（固定数量 JRaft Groups 承载多个 virtual user shard）；MySQL Projection Checkpoint 必须进入 Ledger 状态机并纳入 Snapshot；Position 模型 B（多独立仓位、positionId）；继续支持 Hedge Mode + Cross/Isolated |
-| 待冻结 | 整体架构仍为「待业务决策冻结」；Group 数量、持久化 fsync/group commit、MySQL 强一致要求、Kline 聚合实现、深度快照、清算参数等仍待确认；NATS 不启用 JetStream 已由 ADR-0019 决定 |
+| 仍 open | Group 数量、持久化 fsync/group commit、MySQL 强一致要求、Kline 聚合实现、深度快照、清算参数、容量 SLO 等仍需确认；NATS 不启用 JetStream 已由 ADR-0019 决定；V2 冻结见 ADR-0020 |
 
 ## 4. 2026-12-31 架构决策记录（Q8/Q9/Q10/Q11/Q12/Q30/Q31/Q32）
 
@@ -102,7 +102,8 @@ updated: 2026-12-31
 - V1.1 中明确标注「已确认」的决策曾固化在 ADR-0002 至 ADR-0007；V2 重构后，与之冲突的
   ADR-0002/0003/0004/0006 已 deprecated，保留的决策见 ADR-0005/0007/0009。
 - V2 已明确确认的 Ledger Multi-Raft 路线、MySQL Projection Checkpoint、Position B 与保留的
-  交易模型见 ADR-0011/0012/0013；V2 总体方向 ADR-0010 为 draft。
+  交易模型见 ADR-0011/0012/0013；V2 已由 ADR-0020 冻结为下一阶段开发基线，ADR-0010 为
+  approved；V2 §29 未决项仍 open。
 - 2026-12-31 决策记录把目标改为 **256 币对**、256 Partition 一币对一分区，并将 Q8/Q9/Q10/
   Q11/Q12/Q31/Q32 的方向/原则固化到 ADR-0014 至 ADR-0017；Q30 仍为建议方案（ADR-0018 draft）；
   ADR-0008 由 ADR-0014 取代并 deprecated。

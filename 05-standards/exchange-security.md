@@ -6,6 +6,8 @@ updated: 2026-12-31
 
 # 交易所安全架构（新增建议稿，待评审）
 
+> **当前安全架构标准**；[security.md](security.md) 已 deprecated（历史 web/应用安全基线），
+> 应用/API 安全细则见 [rest-api-security.md](rest-api-security.md)。
 > 来源：开发规范与约束汇总 §5.3（另一份安全架构建议稿，2026-12-31，尚未评审）。
 > 本页拆自安全 upgrade 建议；全部内容 draft，需安全/架构/产品评审。
 

@@ -6,7 +6,9 @@ updated: 2026-12-31
 
 # REST API 与 WebSocket 协议（V2）
 
-> **V2 架构（2026-12-31 同步，待冻结）**：交易类 REST 面向 OMS/Ledger，行情类查询走
+> **当前 V2 REST/WS 契约**；[rest-api.md](rest-api.md) 已 deprecated（通用 REST 设计历史稿）；
+> 通用错误码分段见 [api-and-error-codes.md](api-and-error-codes.md)。
+> **V2 架构（2026-12-31 同步；V2 已冻结，ADR-0020）**：交易类 REST 面向 OMS/Ledger，行情类查询走
 > Market Data/TDengine/MySQL 历史；WebSocket 由 Push Node 从 NATS 订阅后向客户端推送。
 > 私有频道必须鉴权/租户隔离。最终协议、错误码、分页/限流仍待定。
 
@@ -111,7 +113,6 @@ Push Node 使用。NATS 不启用 JetStream（ADR-0019）；需要重放的消�
 
 ## 7. 待决策
 
-- V2 是否冻结（Q33）；
 - 请求/响应 envelope、错误码、限流、分页；
 - WebSocket 频道最终命名、心跳/重连协议；
 - 私有事件 cursor 补偿接口；

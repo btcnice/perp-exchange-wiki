@@ -1,11 +1,14 @@
 ---
-status: draft
+status: deprecated
 owner: TBD
 updated: 2026-12-31
 ---
 
 # 错误码与拒绝原因（尚未定义）
 
+> **deprecated（2026-12-31）**：当前 API/错误码标准见
+> [api-and-error-codes.md](api-and-error-codes.md)；本页保留错误类别与历史背景，未定义最终
+> 数字错误码。
 > **架构基线 V1.1 与 V2 都没有给出错误码表。** 现有 Wiki 草案也把「错误码表（含可重试/
 > 不可重试）」列为待定义；评审意见 V1 指出产品/API 功能缺口较多，但未提供具体错误码。
 > V2 增加了 Ledger OrderIntent/OrderReady、Trade Posting、Funding/Liquidation/ADL 命令等错误

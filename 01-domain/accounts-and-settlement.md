@@ -6,7 +6,7 @@ updated: 2026-12-31
 
 # 账户、仓位与用户结算（Accounts, Positions & Settlement）
 
-> **V2 架构（2026-12-31 同步，待冻结）**：Ledger 是唯一交易状态权威；账户、订单、仓位、
+> **V2 架构（2026-12-31 同步；V2 已冻结，ADR-0020）**：Ledger 是唯一交易状态权威；账户、订单、仓位、
 > Reservation、Ledger Entry、Funding State、Liquidation Case 属于同一用户 Ledger Group。
 > MySQL 是历史/查询投影，不再是资金权威。V1.1 的独立 Settlement Service 直写 MySQL 设计已
 > 被 V2 取代（ADR-0004 deprecated）。总体见 ADR-0010；Position B 见 ADR-0012。
@@ -191,7 +191,6 @@ Ledger Apply 的原子性见 [ledger.md](ledger.md) 第 6 节；MySQL 投影与 
 
 ## 13. 待决策
 
-- V2 是否冻结（Q33）；
 - Ledger Group 数量/virtual shard 数量（ADR-0011、V2 §29.1）；
 - 同一用户订单/成交/资金费/强平是否必须全部全局串行、跨 Topic 合流（V2 §29.1 第 5 条）；
 - 订单冻结模型：每订单独立保证金+手续费预留，还是 Cross Pool 统一预占（V2 §29.2 第 7 条）；

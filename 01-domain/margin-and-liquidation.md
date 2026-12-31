@@ -6,7 +6,7 @@ updated: 2026-12-31
 
 # 保证金、标记价与强平（Margin, Liquidation, ADL）
 
-> **V2 架构（2026-12-31 同步，待冻结）**：Liquidation Engine 只计算并发送指令，最终仓位与
+> **V2 架构（2026-12-31 同步；V2 已冻结，ADR-0020）**：Liquidation Engine 只计算并发送指令，最终仓位与
 > 资金变化必须由 Ledger Apply；Matching 只产生成交事实；强平订单也必须先经 Ledger 校验。
 > Position 采用多独立仓位（positionId，ADR-0012）；逐仓 Case 绑定单个 positionId，全仓 Case
 > 覆盖用户全部 Cross 仓位。保险基金是独立平台级账本，通过幂等跨域转账协调。

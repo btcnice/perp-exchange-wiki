@@ -6,7 +6,7 @@ updated: 2026-12-31
 
 # 01 · 领域文档
 
-> **V2 + 2026-12-31 决议（待冻结）**：目标 256 币对/256 Partition 一币对一分区；Ledger 是唯一
+> **V2 + 2026-12-31 决议（V2 已冻结，ADR-0020）**：目标 256 币对/256 Partition 一币对一分区；Ledger 是唯一
 > 交易状态权威；MySQL 是历史/查询投影；Position 采用多独立仓位（positionId）；OMS 只发
 > `ledger.user-command`，Ledger 冻结后发 `ledger.matching-command` 才能撮合；Matching Gateway；
 > `userSequence` 由 Ledger Apply 生成。总体见 ADR-0010；已确认子项见 ADR-0011/0012/0013；
@@ -14,7 +14,7 @@ updated: 2026-12-31
 
 | 文档 | 说明 | 状态 |
 |---|---|---|
-| [orders-and-matching.md](orders-and-matching.md) | V2 OrderIntent → Ledger 冻结 → OrderReady → Matching；订单/撤单/事件 | draft |
+| [orders-and-matching.md](orders-and-matching.md) | V2 `ledger.user-command` → Ledger 冻结 → `ledger.matching-command` → Matching；订单/撤单/事件 | draft |
 | [order-validation.md](order-validation.md) | OMS 基础校验 vs Ledger 最终校验；保证金/手续费预留 | draft |
 | [accounts-and-settlement.md](accounts-and-settlement.md) | Ledger 账户、Position B、userId 分片、Trade Posting、结算收敛到 Ledger | draft |
 | [ledger.md](ledger.md) | Ledger 状态机、Account/Hold、复式账本、MySQL 投影、WAL/Snapshot | draft |
