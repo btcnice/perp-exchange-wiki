@@ -1,12 +1,15 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 架构基线 V1.1 · 源文档未决项
 
 > 本页逐条保留架构基线 V1.1 自己列出的未决/必须确认项；不增删、不替团队拍板。
+> **V2 更新（2026-12-31）**：V2 §29 新增 30 项待确认、Position B/MySQL Projection Checkpoint
+> 等已确认子项，见 [v2-open-items.md](v2-open-items.md)。V1.1 的部分条目已被 V2 回应或取代，
+> 本页保留历史；以 V2 当前文档为准。
 > 相关补充见 [review-p0.md](review-p0.md)、[review-p1.md](review-p1.md)、
 > [financial-gaps.md](financial-gaps.md)、[product-gaps.md](product-gaps.md)。
 
@@ -56,9 +59,11 @@ updated: 2026-12-27
 
 - §19.4 与「必须在正式开发前确认」存在重叠（如 Risk Tier、Kafka/MySQL 容量、用户结算顺序、
   Outbox 实现等），保留两处原文以便追溯。
-- 以下事项已被架构基线明确标注为「已确认」，不属于本页未决项：合约类型、持仓模式、
+- 以下事项已被 V1.1 架构基线明确标注为「已确认」，不属于本页未决项：合约类型、持仓模式、
   保证金模式、钱包/合约账户边界、MySQL 资金权威、按 userId 分片结算、每 symbol 一个 JRaft
   Group、风控模式 A、梯度减仓 A、ADL A、行情/K 线分工等；见 ADR-0002 至 ADR-0007。
+  **其中 MySQL 资金权威/独立 Settlement/Flink Kline 已被 V2 取代（ADR-0002/0003/0004/0006
+  deprecated）；V2 已确认项见 ADR-0011/0012/0013。**
 - 资金费率在源文档中没有设计，只出现在未决清单；评审将其列为 P0-6。见
   [funding.md](../01-domain/funding.md)。
 
@@ -66,3 +71,5 @@ updated: 2026-12-27
 
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §19.4、「最终架构基线」的「必须在正式开发前确认」、§30.5。
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §29、§30（V2 open items 的完整清单）。

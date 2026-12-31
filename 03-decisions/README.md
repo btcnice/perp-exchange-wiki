@@ -1,28 +1,33 @@
 ---
-status: approved
+status: draft
 owner: lead
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 03 · 架构决策记录（ADR）
 
+> 2026-12-31 同步 V2.0 架构重构稿。V2 源文档标注「待业务决策冻结」，因此 V2 总体 ADR-0010
+> 为 draft；V2 中明确确认的 Ledger Multi-Raft、MySQL Projection Checkpoint、Position B 与
+> 保留的交易模型分别固化到 ADR-0011/0012/0013。V1.1 中被取代的 ADR 已标记 deprecated。
+
 | ID | 标题 | 状态 | 来源 |
 |---|---|---|---|
 | [ADR-0001](ADR-0001-wiki-as-source-of-truth.md) | Wiki 作为唯一开发依据，长期记忆仅作检索 | approved | 现有 Wiki 约定 |
-| [ADR-0002](ADR-0002-trading-model-and-account-boundary.md) | 交易品种、持仓模式与账户边界 | approved | 架构基线 §19.1、最终已确认第 1–2、7 条 |
-| [ADR-0003](ADR-0003-order-matching-consistency.md) | 订单/撮合一致性：Transactional Outbox、symbol 路由与每币对 JRaft | approved | 架构基线 §4.2–§4.3、§5.3、§6–§7、最终已确认第 3–5 条 |
-| [ADR-0004](ADR-0004-userid-sharded-settlement.md) | userId 分片结算与用户内串行 | approved | 架构基线 §9、最终已确认第 6–7 条 |
-| [ADR-0005](ADR-0005-risk-liquidation-adl-strategy.md) | 风控模式 A、梯度减仓 A 与 ADL A | approved | 架构基线 §22.1、最终已确认第 8–10 条 |
-| [ADR-0006](ADR-0006-market-data-kline-push.md) | 行情与 K 线：Java Price Engine + Flink Kline + Redis + Push | approved | 架构基线 §25–§28、最终已确认第 11–13 条 |
-| [ADR-0007](ADR-0007-dynamic-symbol-listing.md) | 动态新增币对与 Group 生命周期 | approved | 架构基线 §16、§19.1 |
-| [ADR-0008](ADR-0008-command-stream-and-order-partitions.md) | 下单/撤单合并命令流与订单入口 256 分区 | approved | 用户决议 Q8/Q9（2026-12-27） |
-| [ADR-0009](ADR-0009-user-settlement-order.md) | 用户结算顺序：按用户串行、用户间并行 | approved | 用户决议 Q12（2026-12-27） |
+| [ADR-0002](ADR-0002-trading-model-and-account-boundary.md) | 交易品种、持仓模式与账户边界 | deprecated | V1.1；V2 由 ADR-0013/0010 取代 |
+| [ADR-0003](ADR-0003-order-matching-consistency.md) | 订单/撮合一致性：Transactional Outbox、symbol 路由与每币对 JRaft | deprecated | V1.1；V2 由 ADR-0010 取代 |
+| [ADR-0004](ADR-0004-userid-sharded-settlement.md) | userId 分片结算与用户内串行 | deprecated | V1.1；V2 结算收敛到 Ledger |
+| [ADR-0005](ADR-0005-risk-liquidation-adl-strategy.md) | 风控模式 A、梯度减仓 A 与 ADL A | approved | V1.1；V2 §16/§17 延续 |
+| [ADR-0006](ADR-0006-market-data-kline-push.md) | 行情与 K 线：Java Price Engine + Flink Kline + Redis + Push | deprecated | V1.1；V2 由 ADR-0010 取代 |
+| [ADR-0007](ADR-0007-dynamic-symbol-listing.md) | 动态新增币对与 Group 生命周期 | approved | V1.1；V2 §26.3 扩展 |
+| [ADR-0008](ADR-0008-command-stream-and-order-partitions.md) | 下单/撤单合并命令流与订单入口 256 分区 | approved | 用户决议 Q8/Q9（2026-12-27）；V2 Topic 划分冲突见 Q31/Q32 |
+| [ADR-0009](ADR-0009-user-settlement-order.md) | 用户结算顺序：按用户串行、用户间并行 | approved | 用户决议 Q12（2026-12-27）；V2 一致 |
+| [ADR-0010](ADR-0010-v2-ledger-authority.md) | V2 权威与数据平面：Ledger 实时权威、MySQL 历史投影、TDengine 行情时序、NATS 实时分发 | draft | V2 §1–§5、§6、§9–§13、§19–§23、§25、§30 |
+| [ADR-0011](ADR-0011-ledger-multiraft-and-projection-checkpoint.md) | Ledger Multi-Raft Groups 与 MySQL Projection Checkpoint | approved | V2 §6.2、§6.3、§29.1（明确确认） |
+| [ADR-0012](ADR-0012-position-model-b.md) | Position 多独立仓位模型（V2 已确认 B） | approved | V2 §14.3、§29.1 第 3 条 |
+| [ADR-0013](ADR-0013-v2-retained-trading-model.md) | V2 保留的交易模型（USDT 本位线性永续、Hedge、Cross + Isolated） | approved | V2 §1.1、§29.5 第 22 条 |
 
-> ADR-0002 至 ADR-0007 只固化源文档明确标注「已确认」的部分；源文档中的示例参数、建议方案、
-> 未决项以及评审发现的 P0/P1 缺口不在批准范围内，见
-> [`../09-open-questions/README.md`](../09-open-questions/README.md)。
-> ADR-0008 与 ADR-0009 固化 2026-12-27 用户对 Q8/Q9/Q12 的决议；其中 Q9 的 256 分区小于
-> 500 币对，Q10（Consumer/Leader）与 Q21（用户库单写者）仍需继续拍板。
+> ADR-0010 是 V2 总体方向，保持 draft；V2 未冻结前不得据此开发。V2 的后续待决项见
+> [`../09-open-questions/v2-open-items.md`](../09-open-questions/v2-open-items.md)。
 
 模板：[`../templates/adr.md`](../templates/adr.md)
 
@@ -31,3 +36,5 @@ updated: 2026-12-27
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §19.1、§22.1、「最终架构基线」。
 - 评审意见 V1：`contract_architecture_review_v1.md` §0、§一。
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §1–§6、§14、§19–§23、§25、§29–§30。

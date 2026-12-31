@@ -70,6 +70,9 @@ updated: 2026-12-27
 
 ## P0-6 资金费率引擎缺失
 
+**V2 进展：V2 §11.3 增加 Funding Rate Engine 架构与 FundingRateUpdated/FundingSettlementDue/
+Ledger Funding Settlement；公式、周期、上下限、账务口径仍待确认。**
+
 - 源文档：只有 §19.4 第 8 条把资金费率、周期、上下限、结算时点列为未决，没有设计。
 - 问题：永续合约没有资金费率结算就不完整。
 - 评审要求补：溢价指数/基差、利率项、公式、上下限、结算时点、预测资金费率；按用户分片
@@ -78,6 +81,9 @@ updated: 2026-12-27
 - 相关：Q4；[funding.md](../01-domain/funding.md)。
 
 ## P0-7 缺少复式记账和全局资金守恒
+
+**V2 进展：V2 Ledger Entry/Account/复式账本设计与 `account_ledger_history` 的 debit/credit
+字段部分回应；完整会计科目表、借贷方向、全局试算平衡与平台账户仍待确认。**
 
 - 源文档：§10/§13 只有单边账户字段与 ledger 的 delta/balance_after，没有平台对手方账户、
   手续费收入、保险基金、已实现盈亏、资金费率池、返佣账户等。
@@ -90,6 +96,8 @@ updated: 2026-12-27
 
 ## P0-8 舍入规则缺失
 
+**V2 进展：V2 继续要求 decimal/fixed-point、禁止 double，但未给出舍入方向或残差账户；仍 open。**
+
 - 源文档：使用 BigDecimal / `DECIMAL(36,18)`，但没有定义手续费、未实现/已实现盈亏、资金费、
   强平费、ADL 价格的舍入方向；没有定义合约乘数、数量步长、价格步长的中间精度；没有定义
   舍入差额进哪个账户。
@@ -98,6 +106,9 @@ updated: 2026-12-27
 - 相关：Q14；[determinism-and-precision.md](../05-standards/determinism-and-precision.md)。
 
 ## P0-9 强平/ADL/保险基金跨分片编排与会计不完整
+
+**V2 进展：V2 将强平/ADL 执行统一到 Ledger；逐仓绑定 positionId、全仓用户级 Case、保险基金
+独立平台账本与 transferId；精确账务/排名/社会化损失/强平参数仍待确认。**
 
 - 源文档：§23/§24 状态机细，但缺：
   - 全仓 Case 跨多个 symbol 撮合 Group 的统一锁、撤单、减仓、结算和 fencing；
@@ -109,6 +120,9 @@ updated: 2026-12-27
 - 相关：Q15、Q23；[margin-and-liquidation.md](../01-domain/margin-and-liquidation.md)。
 
 ## P0-10 高并发/高可用的容量与部署结论还没形成
+
+**V2 进展：V2 增加 Ledger/TDengine/NATS/Projector 部署域与更多故障场景，但容量/RPO/RTO/
+多 AZ/DR 仍待压测与演练；仍 open。**
 
 - 源文档：§21.5 说 3 台逻辑可行，但生产建议至少 5 台或更多；没有给出：
   - 500 Group × 3 副本 = 1,500 逻辑 Node 的 CPU、堆、线程、fsync、RocksDB 内存核算；
@@ -126,3 +140,5 @@ updated: 2026-12-27
 
 - 评审意见 V1：`contract_architecture_review_v1.md` §一（P0-1 至 P0-10）。
 - 架构基线 V1.1：对应章节见各条。
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §3、§5、§6、§11、§14–§22、§27、§29（V2 进展）。

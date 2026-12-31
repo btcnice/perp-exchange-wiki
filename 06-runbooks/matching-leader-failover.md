@@ -1,12 +1,14 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # Runbook: 撮合 Leader 故障切换
 
-> 本页按 `templates/runbook.md` 编写。源文档只给出恢复原则，未给出具体命令和阈值；
+> 本页按 `templates/runbook.md` 编写。V2 中 Matching 只消费 Ledger 已批准的 ORDER_READY/
+> CANCEL_READY/LIQUIDATION_ORDER_READY 并输出 Trade/OrderLifecycle/Depth；匹配状态恢复仍
+> 以 Matching Raft Log/Snapshot 为准。源文档只给出恢复原则，未给出具体命令和阈值；
 > 标注「待补/待演练」的地方必须在生产前补齐。
 
 ## 症状
@@ -68,6 +70,8 @@ updated: 2026-12-27
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §5.1、§8、§9、§25.3、§27.4。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §6.6、§7、§15.3、§16、§21.5、§30.2、§30.3。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-2、P0-4、§五。

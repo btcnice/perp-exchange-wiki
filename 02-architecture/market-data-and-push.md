@@ -1,195 +1,261 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
-# 行情服务、K 线、Redis 与 WebSocket 推送
+# Market Data、TDengine 与 NATS/WebSocket 推送（V2）
 
-> 本页整理架构基线 V1.1 §25–§28 的行情架构、Flink K 线、Redis 缓存和 Push Service。
-> REST/WS 接口字段见 [`../04-contracts/rest-and-websocket.md`](../04-contracts/rest-and-websocket.md)；
-> 行情事件字段见 [`../04-contracts/event-schema.md`](../04-contracts/event-schema.md)。
+> **V2 架构（2026-12-31 同步，待冻结）**：Market Data 服务统一处理 Trade/Depth、Last/Ticker、
+> Index/Mark/Funding、Kline 聚合；时序数据写 TDengine；实时行情通过 NATS 分发，WebSocket
+> Push Node 从 NATS 订阅。V2 不再强制 Flink（Kline 聚合实现仍待确认，V2 §29.4 第 16 条）。
+> REST/WS 字段见 [../04-contracts/rest-and-websocket.md](../04-contracts/rest-and-websocket.md)；
+> 行情事件字段见 [../04-contracts/event-schema.md](../04-contracts/event-schema.md)。
 
-## 1. 行情服务职责（§25.1）
+## 1. Market Data 服务职责（V2 §10.1）
 
-行情系统分为四条不同来源：
+逻辑模块：
 
-1. 外部交易所行情 Adapter：接入多源行情、心跳、时间戳和数据质量；
-2. Index Price Engine：过滤异常源、按权重计算指数价格；
-3. Mark Price Engine：基于 Index 和合理基差算法计算 Mark Price，供浮盈亏、保证金和强平判断；
-4. Trade Market Engine：消费撮合成交事实，更新 Last Price、成交统计和 Trade Kline。
+1. Trade Consumer：消费 Matching Trade Fact；
+2. Last Price Engine：更新最新成交价、成交量、时间、symbolSequence；
+3. Ticker Aggregator：24h 统计、涨跌幅、成交额等；
+4. Depth Assembler：应用深度快照和增量；
+5. Index Price Engine：外部行情接入、异常源过滤、加权指数；
+6. Mark Price Engine：基于 Index 和 Fair Basis 计算 Mark；
+7. Funding Rate Engine：计算当前预测资金费和结算周期值；
+8. Kline Aggregator：Trade/Index/Mark 三种 Kline；
+9. TDengine Writer：写 tick、kline、funding history；
+10. NATS Publisher：发布实时行情事件。
 
-必须区分：
+## 2. 成交、Last、Ticker 与深度
 
-- Last Price：平台最近一笔真实撮合成交价；
-- Index Price：多个外部现货/指数来源按配置计算的参考价格；
-- Mark Price：用于风险、浮盈亏和强平判断的平滑合理价格；
-- Best Bid/Ask：平台订单簿最优买卖报价。
+### 2.1 Trade
 
-## 2. Index Price 与 Mark Price
+Trade 是业务事实，同时被 Ledger 和 Market 消费（V2 §9.2）：
 
-### 2.1 Index Price（§25.2）
+- Ledger：结算双方资金、仓位、手续费和订单；
+- Market：Last Price、24h Ticker、Trade Kline、最新成交列表。
+
+同一个 Trade Event 的消费者独立；Market 故障不能阻塞 Ledger 结算。Trade Event 的持久化保留
+和重放策略必须覆盖 Ledger/MySQL/TDengine 的恢复窗口。
+
+### 2.2 Depth（V2 §9.1）
+
+- 深度事件来自撮合订单簿变化，不是资金结算事件；
+- 建议字段：eventType=DEPTH_DELTA、symbol、symbolSequence、prevSequence、bids、asks、
+  eventTime、raftTerm、raftIndex；
+- Market Data 维护每 symbol 的 depth book：获取权威快照并记录 lastUpdateId → 只应用
+  `U/u/prevSequence` 连续的增量 → 发现 sequence gap 丢弃本地深度并重拉快照 → 按 5/10/20 档
+  或指定精度输出 → 发布 `market.depth.{symbol}`；
+- 关键问题：Matching 是否提供可恢复的完整 depth snapshot API、depth delta sequence 在 Leader
+  切换后是否连续可恢复，必须在实现阶段确认（V2 §9.1、§29.3 第 13 条）。
+
+### 2.3 事件分类（V2 §9.3）
+
+| 事件 | 生产者 | 主要消费者 | 是否可合并丢弃旧值 |
+|---|---|---|---|
+| Trade | Matching | Ledger、Market | 不可随意丢弃 |
+| Depth Delta | Matching | Market | 不可跨 sequence 丢弃；可重新快照 |
+| Last Price | Market | NATS、缓存、Push | 可按版本合并，Trade 历史仍保留 |
+| Index Price | Index Engine | Mark、TDengine、NATS、Risk | 状态型，可合并；风险端需版本/新鲜度 |
+| Mark Price | Mark Engine | Risk、Liquidation、TDengine、NATS | 状态型，可合并；不能丢失风控触发边界事件 |
+| Funding Rate | Funding Engine | Ledger、TDengine、NATS、Push | 当前值可合并；结算周期事件不可丢 |
+| Kline UPDATE | Kline Aggregator | TDengine、NATS、Push | 可合并旧 UPDATE |
+| Kline CLOSED | Kline Aggregator | TDengine、NATS、Push | 保留封口状态和版本 |
+
+## 3. Index Price / Mark Price / Funding（V2 §11）
+
+### 3.1 Index
 
 ```text
-IndexPrice = Sum(ValidSourcePrice_i * NormalizedWeight_i)
+IndexPrice = Σ(ValidSourcePrice_i × NormalizedWeight_i)
 ```
 
-实际实现必须包含：来源心跳超时、时间戳新鲜度、偏离过滤、最低有效源数、权重归一化、
-异常源剔除、源恢复策略和价格精度。有效来源不足时进入 `DEGRADED/UNAVAILABLE`，
-不能把 stale 价格当正常价格继续触发强平。
+必须实现：多交易所/多数据源 Adapter；source heartbeat/eventTime/接收时间/新鲜度；异常价格
+剔除、偏离过滤、权重归一化；最低有效源数量和权重覆盖率；数据源熔断、恢复观察期和降级状态；
+算法版本、sourceConfigVersion、priceVersion。状态：`HEALTHY / DEGRADED / UNAVAILABLE`。
+来源不足或过期时，不能把 stale Index 当正常价格。
 
-### 2.2 Mark Price（§25.3）
+### 3.2 Mark
 
 ```text
 MarkPrice = IndexPrice + FairBasis
 ```
 
-FairBasis 可以来自平台合理基差、EMA 或资金费率相关模型；正式算法必须版本化、可回放、
-可审计，并配置最大偏离保护。不得直接用 Last Price 代替 Mark Price 做强平。
+FairBasis 可基于合理基差、EMA、资金费率相关模型；必须版本化、可回放、有最大偏离保护。
+Mark 用于浮盈亏、保证金和强平，不得直接用 Last Price 替代。每个 Mark Tick 至少携带：
+symbol、markPrice、indexPrice、fairBasis、priceVersion、indexVersion、algorithmVersion、
+sourceHealth、eventTime。
 
-### 2.3 版本与来源标识
+### 3.3 Funding
 
-源文档要求 Index/Mark 价格带 `priceVersion`、`eventTime`、`sourceHealth`；算法配置版本化
-（§25.3、§29.2）。评审 P0-9 关注 Mark Price 更新到风险快照的延迟与 SLA，见
-[../09-open-questions/README.md](../09-open-questions/README.md)。
+V2 §11.3：Funding Rate Engine 计算 Premium Index、预测资金费率、上下限 clamp、利率项和结算
+周期；生成 `FundingRateUpdated`（行情展示）与 `FundingSettlementDue`（账务执行）；
+funding rate history 写 TDengine；到点向 Ledger 发送 Funding Settlement Command。展示事件
+可走 NATS；资金费实际扣/收必须走 Ledger Command/Event。公式/参数见
+[../01-domain/funding.md](../01-domain/funding.md)。
 
-## 3. 行情 Kafka Topics（§25.4）
+## 4. TDengine（V2 §10.2–§10.4）
 
-| Topic | Key | 生产者 | 消费者 |
-|---|---|---|---|
-| `external-market-tick` | symbol + source（按固定路由） | Adapter | Index Engine |
-| `index-price` | symbol | Index Engine | Mark Engine、Index Kline、API Cache |
-| `mark-price` | symbol | Mark Engine | Risk Monitor、Mark Kline、API Cache、Push |
-| `trade-event` | symbol | JRaft 事件发布器 | Trade Kline、Last Price、结算 fan-out |
-| `orderbook-delta` | symbol | Matching Publisher | Market Depth Cache、Push |
-| `market-kline-event` | symbol | Flink Kline Job | Redis、历史库、Push |
-| `market-ticker-event` | symbol | Trade/Price Engine | Redis、Push |
+V2 建议存储：trade_tick、index_tick、mark_tick、funding_rate_tick、kline_trade_{interval}、
+kline_index_{interval}、kline_mark_{interval}、可选 depth_snapshot。TDengine 不是用户资金/
+仓位库。
 
-行情 Topic 和结算 Topic 分开配置 retention、压缩、复制和 ACL。成交事实 Topic 不得因为行情
-缓存消费落后而被提前删除。
+Kline 至少字段：ts/open_time、OHLC、base/quote volume、trade_count（仅 Trade Kline）、
+taker_buy_base/quote（仅 Trade Kline）、is_closed、bar_version、source_sequence、
+first/last_event_id、interval/kline_type。数值必须 decimal/定点，不用 double；具体数据类型
+按部署版本验证。
 
-## 4. K 线（§26）
+写入与重放：按 `(symbol, klineType, interval, openTime)` 幂等 upsert/版本更新；迟到/重放/
+修正必须提升 revision，不得重复累加成交量；可选 Kline checkpoint、原始 Trade spool/Kafka
+retention、Bar revision 表、Writer fencing；先可靠写入/持久化，再异步 NATS，NATS 断开不
+阻止历史落库。TDengine 版本/部署/副本/备份/保留周期仍待确认（V2 §29.4）。
 
-### 4.1 类型
+## 5. Kline（V2 §12）
 
-- `TRADE`：由平台真实成交事件聚合，含 OHLC、base volume、quote volume、trade count、
-  taker buy/sell volume；
-- `INDEX`：由 Index Price Tick 聚合，只生成价格 OHLC；没有真实成交量时不伪造 volume；
-- `MARK`：由 Mark Price Tick 聚合，主要用于风险回放和价格分析。
+### 5.1 三种 Kline
 
-Last Price 由最新撮合成交事件更新，不依赖 Flink Kline Job。Index/Mark Price 由 Java Price
-Engine 计算，Flink 只消费价格事件并聚合 K 线，避免 K 线 Job 故障拖垮风险定价。
+- `TRADE`：真实成交聚合，含 OHLC、base/quote volume、tradeCount、taker buy/sell volume；
+- `INDEX`：Index Price Tick 聚合，只生成价格 OHLC，不伪造成交量；
+- `MARK`：Mark Price Tick 聚合，只生成价格 OHLC，供风险回放和价格分析。
 
-### 4.2 Flink 拓扑
+Last Price 从 Trade Event 更新，不依赖 Kline Job；Index/Mark 由 Price Engine 计算；Kline
+Aggregator 只聚合，不参与风控定价。
+
+### 5.2 Trade Kline 算法（§12.2）
+
+事件时间使用 Trade Event 的撮合时间/撮合序列时间，不能用 TDengine Writer 收到消息的本地
+时间。
 
 ```text
-Kafka trade-event -----> Trade Kline DataStream -----> market-kline-event
-Kafka index-price -----> Index Kline DataStream -----> market-kline-event
-Kafka mark-price ------> Mark Kline DataStream ------> market-kline-event
-                                                    |
-                           +------------------------+---------------------+
-                           |                        |                     |
-                       Redis Sink              History Sink          Push Sink
+windowStart = floor(eventTime / interval) * interval
+
+if first trade in window:
+    open = high = low = close = trade.price
+else:
+    high = max(high, trade.price)
+    low  = min(low, trade.price)
+    close = trade.price
+
+baseVolume  += trade.quantity
+quoteVolume += trade.price * trade.quantity
+tradeCount  += 1
+if takerSide == BUY:
+    takerBuyBase  += trade.quantity
+    takerBuyQuote += trade.price * trade.quantity
 ```
 
-建议 V1 使用 Flink DataStream，显式控制事件时间、去重、迟到数据和版本。Flink KeyBy 至少按
-`symbol + klineType` 分组；多周期可由原始事件分别聚合，或由封口的 1m Kline 向上聚合；
-若采用 1m 向上聚合，历史修正必须向所有受影响的大周期传播。
+同一时间窗口内 Trade 必须按 symbolSequence 或确定性事件序列排序，成交量按 tradeId 去重。
 
-### 4.3 事件时间与乱序
+### 5.3 Index/Mark Kline（§12.3）
 
-- Trade Kline 的 Open/Close 必须按 `(eventTime, symbolSequence)` 排序，不能按 Kafka 消费
-  到达顺序决定；相同毫秒多笔成交使用撮合引擎单币对递增 `symbolSequence` 做稳定次序；
-- Flink 使用 Event Time + Watermark 处理有限乱序；Watermark 延迟和 allowed lateness 根据
-  链路延迟分布压测确定，不写死成全局常量；超迟到事件进入 Side Output/修正流程，不应静默丢弃；
-- Flink Checkpoint 恢复窗口状态；Kafka Source Offset 与 Flink Checkpoint 协调；
-- 下游 Redis/MySQL 仍要按 `(symbol,type,interval,start_time,version)` 幂等更新，不能声称
-  Flink Exactly-Once 自动覆盖所有外部 Sink。
+按事件时间落入窗口；open=第一个 tick、high/low=max/min、close=最后一个 tick；不填充 volume/
+tradeCount；需要显示采样次数时单列字段，不伪装成成交笔数。
 
-### 4.4 多周期与历史表
+### 5.4 窗口封口、空窗口、迟到修正（§12.4）
 
-推荐周期：1m、5m、15m、30m、1h、4h、1d（最终以产品支持周期为准）。V1 可先直接由原始事件
-并行聚合主要周期，规模和资源测量后再优化为层级聚合。
+- Kline Aggregator 按 watermark/定时器封口；
+- 当前窗口有新事件时 UPDATE，窗口结束发 CLOSED；
+- 无成交窗口是否补空 Kline 需产品规则：推荐历史查询按需 dense fill、底层 sparse-at-rest；
+- 迟到事件在 allowed lateness 内修正；超过窗口进入历史修正流程，revision 递增。
 
-`market_kline` 主键 `(symbol, kline_type, interval_code, start_time)`，含 OHLC、base/quote
-volume、trade count、taker buy volume、is_closed、version、updated_at。源文档提示：历史数据按
-时间分区/分表；若使用 MySQL 分区，需验证唯一键必须包含分区键等限制；高基数、高保留期行情
-数据可使用时序数据库或列式 OLAP 存储。
+### 5.5 REST 与 NATS（§12.5–§12.6）
 
-## 5. Redis（§27）
+REST：`GET /api/v1/market/klines?...`；历史从 TDengine，当前未封口 Kline 可从 Market Data
+当前状态/Redis 取，按 version 合并；返回 revision、isClosed、eventTime、nextCursor。
 
-### 5.1 基本原则
+NATS：`market.kline.update.{symbol}.{type}.{interval}`（可合并）、
+`market.kline.closed.{symbol}.{type}.{interval}`（需可靠保留/可重放）；payload 带 barVersion、
+startTime、isClosed、sourceSequence。
 
-- Redis 只做缓存、索引和推送路由，不做资金权威，不做唯一仓位真相；
-- 资金余额、reservation 和 Position 的权威更新仍由 MySQL 事务完成；
-- Key 统一命名 `{domain}:{entity}:{scope}:{id}:{dimension}`；
-- 所有 key 要有 owner、TTL/淘汰策略、重建来源和版本字段；
-- 不要把无 TTL 的高基数用户数据随意塞进单一 Redis 集群。
+**Kline 聚合实现**：V2 按 Market Data 聚合器设计，没有强制 Flink；是否继续用 Flink 是
+V2 §29.4 第 16 条的 open 项。若用 Core NATS，消费者离线可能丢消息；CLOSED 不丢需 Kafka/
+TDengine durable record 或 JetStream。
 
-### 5.2 主要 Key
+## 6. NATS 定位与 Subject（V2 §13、§20）
 
-- 行情：`mkt:last:{symbol}`、`mkt:index:{symbol}`、`mkt:mark:{symbol}`、
-  `mkt:book:{symbol}:bids/asks`、`mkt:kline:current:{type}:{symbol}:{interval}`、
-  `mkt:kline:recent:{type}:{symbol}:{interval}`、`mkt:ticker:{symbol}`；
-- 风控（可选缓存）：`risk:user:{userId}:cross`、`risk:user:{userId}:isolated:{symbol}:{side}`、
-  `risk:symbol:{symbol}:active-users`、`risk:lock:user:{userId}`；
-- 推送：`push:node:{nodeId}`、`push:channel:nodes:{channel}`、`push:user:nodes:{userId}`、
-  `push:session:{sessionId}`。
+- NATS 负责实时事件分发、跨 Push Node fan-out 和服务间低延迟通知；
+- NATS 不替代 Kafka 的事务事实总线，不替代 Ledger WAL，也不替代 TDengine 历史存储；
+- Core NATS：实时状态广播（Last、Ticker、Depth、Index、Mark、Funding、Kline UPDATE）；
+- NATS JetStream（可选）：需要持久化/确认/重放的推送或控制事件；不要把 JetStream 与 Ledger
+  复制机制混为一谈；
+- Trade/Settlement/资金/仓位事实仍以 Kafka + Ledger 事件机制为准；是否将私有推送事件经
+  JetStream 是独立决策（V2 §29.4 第 19 条）。
 
-风控 Key 不能替代 DB 的版本、唯一约束和 fencing；锁不能只依赖 Redis TTL；清算执行指令必须有
-epoch/version，在权威写路径校验。
+Subject：
 
-### 5.3 更新一致性
+```text
+market.trade.{symbol}
+market.ticker.{symbol}
+market.depth.{symbol}
+market.index.{symbol}
+market.mark.{symbol}
+market.funding.{symbol}
+market.kline.update.{symbol}.{type}.{interval}
+market.kline.closed.{symbol}.{type}.{interval}
 
-行情缓存更新应携带单调递增 `version` 或 `symbolSequence`。Redis Lua 原子比较版本，仅允许
-新版本覆盖旧版本。重放旧消息不能覆盖新快照。Redis 丢失后可从行情事件流/历史库重建；
-风控内存状态从账户、仓位权威数据和最新价格重建。
+private.order.{userId}
+private.trade.{userId}
+private.position.{userId}
+private.account.{userId}
+private.liquidation.{userId}
+```
 
-## 6. WebSocket Push Service（§28.4）
+客户端不能直连 NATS；NATS ACL、服务端身份、Subject 权限必须配置；私有 Subject 只能由已认证
+Push Node 使用。
+
+## 7. WebSocket Push Node（V2 §13、§24）
 
 每个 Push Node：
 
-- WebSocket Session Manager：连接建立、认证、心跳、断线清理；
-- Subscription Manager：本地 `Session -> Channels` 和 `Channel -> Sessions` 双向索引；
-- Kafka Consumer：消费行情事件；消费模型按 channel/symbol 分区规划；
-- Fanout Dispatcher：将同 channel 的一条消息扇出到本节点订阅者；
-- Backpressure Manager：队列上限、消息合并、慢客户端降级；
-- Cross-node Subscription Registry：Redis 记录节点/频道订阅元信息，不参与每条消息的数据路径。
+- Session Manager：连接、认证、心跳、断线清理；
+- Subscription Manager：本地 `Session → Channels` 和 `Channel → Sessions` 双向索引；
+- NATS Subscriber：按本节点实际订阅 channel 建立订阅或共享订阅；
+- Fanout Dispatcher：一次解码、多连接 fan-out；
+- Snapshot Provider：REST/Market Cache 获取当前快照；
+- Backpressure Manager：发送队列上限、丢弃策略、限速；
+- Private Channel Auth：账户私有频道鉴权和用户隔离。
 
-设计要点（§21.6、§28.4）：
+Redis 可保存 Push Node 心跳、频道节点分布和控制面元数据，但不要每条行情消息都访问 Redis
+查订阅者。
 
-- Gateway 无状态水平扩容；连接只归属一个具体 Push Node；
-- 每个节点维护本地 Session 和本地 Channel -> Sessions 索引；
-- Redis/订阅控制面用于跨实例协调，不要每条行情消息都访问 Redis 查订阅者；
-- 对相同 channel 的多个用户只消费/解码一次，再在本机 fan-out；
-- ticker、mark price、Kline UPDATE 做批量合并和频率控制；
-- 成交明细、账户成交回报等不能无语义地丢弃；
-- 慢客户端限制发送队列；可丢弃旧的状态型 UPDATE，只保留最新版本；必须保留 CLOSED/
-  快照校准语义；
-- 账户私有频道必须做用户鉴权和租户隔离，不能只凭客户端传入 userId 订阅；
-- 监控连接数、每节点订阅数、每 channel fan-out 数、发送队列长度、丢弃数、写失败、
-  P99 推送延迟和重连风暴。
+**NATS 订阅策略**：不要每个 Push Node 订阅全部 500 币对所有行情；本地维护 active channel
+集合，通过控制面动态建立/释放 Subject；热门频道可用 queue group 但注意 queue group 是
+「某条消息交给组内一个成员」，不是自动广播给所有有订阅客户端的 Node；跨 Node fan-out 不能
+误用 queue group 导致只有一台 Node 收到。
 
-## 7. 评审指出的缺口
+**慢客户端**：Mark/Index/Last/Ticker 可合并且发最新 version；Depth 可丢弃旧增量但必须发新
+快照/重置标记；Kline UPDATE 可合并；Kline CLOSED 保留封口状态或要求客户端重拉；Trade 不可
+无语义丢弃，可断开慢客户端并通过 REST 补历史；私有订单/成交/强平事件不可静默丢弃，需
+sequence/cursor + REST 补偿或 durable push。
 
-- P0-10：Redis/Push/Flink 的 HA、RTO/RPO、灾备未落地；
-- P0-9：Mark Price 更新到风险快照的延迟与 SLA；
-- P1：端到端压测（不要只给 TPS）；故障注入 Redis/Flink/Push；WebSocket 1M/5M 连接与
-  重连风暴；多 AZ/DR、备份恢复；
-- 评审 §五：同时在线连接、每连接订阅数、消息大小、更新频率、压缩比例、慢客户端比例需定义。
+**初始化/重连**（§24.4）：先注册本地订阅，再获取带版本快照，客户端按版本丢弃旧消息；断线
+后重新订阅并拉取快照/历史补偿；私有事件建议提供 `GET /events?after=ledgerIndex` 或业务
+cursor 补偿。
 
-## 8. 待决策
+## 8. 监控
 
-- Index 多源清单、权重、最低有效源数、偏离/超时规则；
-- Mark Price 算法、FairBasis 模型、熔断策略；
-- 行情 Kline 周期全集与存储选型；
-- Redis 集群规模、Key TTL/淘汰/重建；
-- Push 连接规模、分区/消费模型、背压阈值；
-- REST/WS 私有频道与鉴权；
-- 多 AZ/DR、监控 SLO。
+V2 §27.3：外部源延迟/新鲜度/异常率；Index/Mark 延迟/版本/sourceHealth；Trade 到 Last/Kline
+延迟；Kline watermark lag/迟到率/revision 次数；TDengine 写入延迟/查询 P99/存储增长/
+replica health；NATS publish/subscribe latency/slow consumer/dropped/reconnect；WebSocket
+在线连接/订阅/fan-out/带宽/P99/慢客户端。
+
+## 9. 开放项
+
+- Kline 是否继续 Flink 还是 Market Data 内部聚合（V2 §29.4 第 16 条）；
+- TDengine 版本/部署/副本/备份/保留/写入规模（V2 §29.4 第 17 条）；
+- Kline 周期全集（1s、1m、5m、15m、1h、4h、1d？）与空窗口稀疏/密集策略（第 18 条）；
+- NATS Core 还是 JetStream、哪些消息离线可重放（第 19 条）；
+- NATS 是否独立于 Kafka 集群、是否跨可用区（第 20 条）；
+- WebSocket 连接数/订阅数/头部币对更新频率/私有事件可靠性（第 21 条）；
+- Depth snapshot API/sequence 连续性（V2 §9.1、§29.3 第 13 条）；
+- Index 多源清单/权重/最低有效源/偏离超时、Mark 算法/熔断；
+- Kline 历史修正与 revision 协议。
 
 ## 来源
 
-- 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
-  §21.6、§25–§28、§29.2、§30.2、§30.3。
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §9–§13、§20、§23–§24、§27、§29。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-9、P0-10、P1、§四、§五。
+- 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
+  §25–§28（历史背景）。

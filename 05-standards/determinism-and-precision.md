@@ -1,13 +1,27 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 确定性与数值精度规范
 
-> 本页整理架构基线 V1.1 对撮合/状态机确定性、事件 ID、BigDecimal 和排序的要求，
-> 以及评审意见 V1 指出的缺口。数值/ID 的最终规则仍待拍板。
+> **V2 架构（2026-12-31 同步，待冻结）**：Ledger 与 Matching 都是确定性状态机，必须能从
+> Raft committed log + Snapshot 恢复；MySQL 是异步投影，不能作为实时状态权威。V2 继续要求
+> decimal/fixed-point、字符串序列化、版本/位点字段；舍入规则仍未定义。
+> 本页整理 V1.1 与 V2 对确定性、事件 ID、数值和排序的要求，以及评审指出的缺口。
+
+## 0. V2 Ledger 确定性
+
+- Ledger 每条命令有确定性序列；Raft Commit 后状态机 Apply；所有状态变更可由 committed log
+  重放得到同样结果；
+- Ledger Apply 原子性：幂等检查、资金检查、Reservation、Account、Order、Ledger Entry、Outbox、
+  user sequence 必须在同一 Apply 中完成，任一步失败不得留下部分状态；
+- Ledger 状态包括 Account/Reservation/Order/Position/Cross Pool/ Funding/Liquidation/幂等/
+  Outbox，必须可 Snapshot；
+- MySQL 投影可重复、可重建，不能反向写 Ledger；Projector 按 eventId 与
+  `(ledgerGroupId, ledgerIndex, eventOrdinal)` 幂等；
+- V2 Position B 下每个 positionId 独立，不隐式合并。
 
 ## 1. 确定性状态机
 
@@ -23,23 +37,30 @@ Follower 也会 Apply，因此确定性不是 Leader 的实现细节，而是所
 
 ## 2. 事件 ID / tradeId
 
-- 订单事件、成交事件、结算事件需要稳定 eventId / 业务幂等键和来源位点（§1.3）；
-- 架构基线订单事件示例里的 `eventId` 为 `"uuid"`，成交事件为 `"trade-event-id"`；
+- 订单事件、成交事件、结算事件需要稳定 eventId / 业务幂等键和来源位点（V1.1 §1.3）；
+- V2 envelope 的 eventId 示例仍为 `"uuid"`；V2 未明确确定性生成规则；
 - 评审意见 V1 P1 指出：`tradeId` / `eventId` 若在 `onApply` 中用 UUID/当前时间生成，主备会
   不一致；应由 `symbol + raftIndex + 子序号` 确定性生成，或由上游确定性分配；
+- V2 的 Ledger 事件还需要 ledgerShard/ledgerIndex/aggregateVersion、Matching 事件需要
+  raftIndex/symbolSequence 等位点；
 - 最终生成规则未定。**在拍板前，不应把 UUID/当前时间写入状态机输出。**
 
 ## 3. 数值与精度
 
-- 使用 BigDecimal，不用 double 做资金/价格校验（§12.1）；
+- 使用 BigDecimal，不用 double 做资金/价格校验（V1.1 §12.1）；
+- V2 §10.3/§14.5：所有价格和金额使用 decimal/fixed-point，TDengine/MySQL 也不允许用 double
+  作为资金/价格的精确权威表示；
 - 价格校验：`price.remainder(tickSize).compareTo(BigDecimal.ZERO) == 0`；
 - 数量校验：`quantity.remainder(qtyStep).compareTo(BigDecimal.ZERO) == 0`；
-- 数据库使用 `DECIMAL(36,18)`；
+- 数据库使用 `DECIMAL(36,18)`（V1.1 示例）；V2 的 TDengine 类型需按部署版本验证；
 - 事件/JSON 数值以字符串传输，避免 JSON Number 浮点精度损失（§8.2、§26.3）；
 - 合约乘数使用 symbol 配置中的 `contract_multiplier`，不能假设全部为 1（§22.3）；
 - 舍入规则（手续费、未实现/已实现盈亏、资金费、强平费、ADL 价格等）**尚未定义**，
-  评审 P0-8 要求按业务类型确定 ROUND_UP / ROUND_DOWN / HALF_UP 并设残差账户；
-- 中间精度、舍入方向、舍入差额归属均待拍板。
+  评审 P0-8 要求按业务类型确定 ROUND_UP / ROUND_DOWN / HALF_UP 并设残差账户；V2 §14.2 引入
+  复式 Ledger Entry，仍未定义具体舍入/残差科目；
+- 中间精度、舍入方向、舍入差额归属均待拍板；
+- V2 Position B 多仓位下，每个 positionId 的 entryPrice/realizedPnl/funding 精度与汇总规则
+  需单独定义（汇总均价不得回写覆盖单仓）。
 
 ## 4. 稳定排序
 
@@ -78,6 +99,8 @@ Follower 也会 Apply，因此确定性不是 Leader 的实现细节，而是所
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §6.5、§10.3、§14.2、§14.3、§14.5、§22、§25、§26。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §1.3、§6.4、§7.4、§8.2–§8.3、§12.1、§14.1、§21.5、§22.3、§26.3–§26.4。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-8、P1、§四。

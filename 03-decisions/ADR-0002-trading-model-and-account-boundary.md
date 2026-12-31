@@ -1,11 +1,15 @@
 ---
-status: approved
+status: deprecated
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 adr: ADR-0002
 ---
 
 # ADR-0002: 交易品种、持仓模式与账户边界
+
+> **V2 状态：deprecated（2026-12-31）。** 交易品种、Hedge、Cross/Isolated、钱包/合约账户
+> 边界由 ADR-0013 保留；MySQL 资金权威、账户/仓位状态归属由 V2 Ledger 模型取代，见
+> ADR-0010、ADR-0011、ADR-0012。本页仅保留 V1.1 历史。
 
 ## Context
 

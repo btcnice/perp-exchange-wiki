@@ -14,8 +14,8 @@
 | 目录 | 内容 |
 |---|---|
 | `00-charter/` | 目标、范围、非目标、SLO |
-| `01-domain/` | 领域规则：订单与撮合、保证金与强平、资金费率、账户与结算、账本、风控、配置 |
-| `02-architecture/` | 组件边界、事件流、Kafka/JRaft、数据架构、高可用与容量 |
+| `01-domain/` | 领域规则：订单与撮合、保证金与强平、资金费率、Ledger/账户/结算、风控、配置 |
+| `02-architecture/` | 组件边界、Ledger/Kafka/JRaft、MySQL 历史投影、TDengine/NATS、高可用与容量 |
 | `03-decisions/` | ADR（架构决策记录） |
 | `04-contracts/` | 接口、事件 schema、错误码 |
 | `05-standards/` | 测试、精度/确定性、可观测性等规范 |
@@ -26,9 +26,20 @@
 | `10-memory/` | 长期记忆的约定与流程（记忆内容不默认入库） |
 | `templates/` | spec / ADR / runbook 模板 |
 
-## 本次整理（2026-12-27）
+## 源文档整理
 
-已将以下两份文档拆分进 Wiki，并在每篇文档保留「源文档 + 章节」引用：
+### 2026-12-31：同步 V2 架构重构稿
+
+- V2 源文档：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+- 核心变化：Ledger 实时状态机替代 MySQL 成为唯一交易状态权威；MySQL 定位为历史/查询投影；
+  TDengine 承担行情时序与 K 线；NATS 承担实时行情/私有事件分发；Kafka 继续作为可重放业务
+  事件总线；OMS 只发 OrderIntent，Ledger 冻结后才产生 OrderReady；Position 采用多独立仓位
+  （Position B）。
+- **V2 仍为「待业务决策冻结」的重构稿**：ADR-0010 保持 `draft`；V1.1 中被取代的
+  ADR-0002/0003/0004/0006 已标 `deprecated`；V2 明确确认的 Ledger Multi-Raft、Projection
+  Checkpoint、Position B、保留的交易模型分别固化在 ADR-0011/0012/0013。
+
+### 2026-12-27：整理 V1.1 与评审意见 V1
 
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
 - 评审意见 V1：`contract_architecture_review_v1.md`
@@ -47,11 +58,13 @@
 | Runbook | [06-runbooks/README.md](06-runbooks/README.md) |
 | 路线图 | [07-roadmap/README.md](07-roadmap/README.md) |
 | 待拍板/冲突 | [09-open-questions/README.md](09-open-questions/README.md) |
+| V2 待决项 | [09-open-questions/v2-open-items.md](09-open-questions/v2-open-items.md) |
 | 源文档登记 | [08-research/source-documents.md](08-research/source-documents.md) |
 
-**状态说明**：ADR-0002 至 ADR-0007 只固化源文档明确标注「已确认」的高层决策；
-其余拆分文档为 `draft`。评审意见 V1 指出尚有多项 P0 正确性/会计/资金费率/容量问题，
-**在这些问题拍板前，不能把当前逻辑架构当作可上线/可压测通过的实现基线**。
+**状态说明**：V2 源文档自身标注「待业务决策冻结」，因此 V2 总体 ADR-0010 为 `draft`，
+V2 相关文档不能直接作为开发依据；V2 已明确确认的子项（Ledger Multi-Raft、Projection
+Checkpoint、Position B、保留的交易模型）见 ADR-0011/0012/0013。评审意见 V1 的 P0 在 V2 中
+部分被回应、部分仍待拍板；V2 未冻结前不能把当前架构当作可上线/可压测通过的实现基线。
 
 ## 文档状态
 
@@ -67,8 +80,10 @@
   契约、规范、Runbook、路线图与开放问题文档。
 - 2026-12-27：用户决议 Q8/Q9/Q12：下单/撤单合并命令流、订单入口 256 分区、用户结算按
   用户串行/用户间并行，固化到 ADR-0008/ADR-0009；Q10/Q11 等仍待拍板。
-- 下一步：先按 `09-open-questions` 与 `07-roadmap/review-remediation.md` 阶段 0 拍板 P0，
-  再逐篇评审 → 状态改 approved → 实现。
+- 2026-12-31：同步 V2 架构重构稿（Ledger 权威、MySQL 历史投影、TDengine、NATS、
+  Position B）；旧 ADR-0002/0003/0004/0006 标 deprecated；V2 总体待冻结。
+- 下一步：先拍板 V2 §29 的开放项与 V2 冻结（Q33），并解决 V2 Topic 划分与 Q8/Q31/Q32 的
+  冲突；冻结后再更新 approved 文档并进入开发。
 
 ## 开发流程（摘要）
 

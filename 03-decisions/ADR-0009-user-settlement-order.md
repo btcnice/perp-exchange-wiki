@@ -1,11 +1,15 @@
 ---
 status: approved
 owner: lead
-updated: 2026-12-27
+updated: 2026-12-31
 adr: ADR-0009
 ---
 
 # ADR-0009: 用户结算顺序：按用户串行、用户间并行
+
+> **V2 状态：继续有效。** V2 原则 #7、§6.4 要求同一用户跨币对共享 Cross Pool 由同一 Ledger
+> 分片/用户序列串行，不同用户并行；与 ADR-0009 一致。V2 §29.1 第 5 条仍询问订单/成交/资金费/
+> 强平事件是否全部全局串行、以及跨 Kafka Topic 的合流机制，属 V2 open 项（见 V2-open-items）。
 
 ## Context
 

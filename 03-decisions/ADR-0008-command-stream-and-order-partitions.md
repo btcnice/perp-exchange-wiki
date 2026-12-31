@@ -1,11 +1,16 @@
 ---
 status: approved
 owner: lead
-updated: 2026-12-27
+updated: 2026-12-31
 adr: ADR-0008
 ---
 
 # ADR-0008: 下单/撤单合并命令流与订单入口 256 分区
+
+> **V2 冲突提示（2026-12-31）**：V2 §19 使用 `order.intent` 与 `order.cancel-intent` 两个 Topic，
+> 且在 Ledger→Matching 侧又有 `ledger.order-ready` 与 `ledger.cancel-ready` 两个 Topic。
+> 这与本 ADR 的「下单/撤单合并同一命令流」不一致；V2 是否撤销本决定、以及 Ledger→Matching
+> 如何保证同币对顺序，见 Q31/Q32，需用户拍板。本 ADR 暂保持 approved。
 
 ## Context
 

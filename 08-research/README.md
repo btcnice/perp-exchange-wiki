@@ -1,14 +1,15 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 08 · 调研与参考
 
 ## 本次整理源文档
 
-- [source-documents.md](source-documents.md)：架构基线 V1.1 与评审意见 V1 的登记、sha256 与拆分映射。
+- [source-documents.md](source-documents.md)：架构基线 V1.1、评审意见 V1、V2 架构重构稿的
+  登记、sha256 与拆分映射。
 
 ## 已有参考材料（来自旧工作区，按需引用）
 
@@ -29,4 +30,5 @@ updated: 2026-12-27
 
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`。
 - 评审意见 V1：`contract_architecture_review_v1.md`。
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`。
 - 现有 Wiki：本文件历史内容。

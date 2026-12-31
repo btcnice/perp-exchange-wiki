@@ -1,11 +1,15 @@
 ---
 status: approved
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 adr: ADR-0007
 ---
 
 # ADR-0007: 动态新增币对与 Group 生命周期
+
+> **V2 状态：继续有效并扩展。** V2 §26.3 在动态新增 Matching Group 之外，增加 Market Data /
+> TDengine 子表、Index/Mark 算法配置、NATS ACL 等步骤；Ledger Group 由用户路由，不随 symbol
+> 新增。配置版本化仍需另行确认（见本 ADR 的说明）。
 
 ## Context
 

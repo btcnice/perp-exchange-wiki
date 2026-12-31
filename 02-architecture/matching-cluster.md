@@ -1,12 +1,15 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # JRaft 撮合集群（Multi-Raft）
 
-> 本页整理架构基线 V1.1 的 JRaft 撮合复制、Kafka/Raft/业务水位、Leader/Follower 与恢复。
+> **V2 架构（2026-12-31 同步，待冻结）**：Matching 只接受 Ledger 已批准的 `ORDER_READY` /
+> `CANCEL_READY` / `LIQUIDATION_ORDER_READY` / `ADL_ORDER_READY`，只输出 Trade / OrderLifecycle /
+> Depth，不直接改资金和仓位。V2 采用统一 Matching Gateway 消费 Kafka 并按 symbol 路由到
+> Raft Leader（即 V1 P0-2 的方案 B，待 V2 冻结确认）。每 symbol 一个 JRaft Group 继续保留。
 > 订单簿与撮合确定性规则见 [../01-domain/orders-and-matching.md](../01-domain/orders-and-matching.md)。
 > Kafka 侧见 [kafka-topics.md](kafka-topics.md)。
 
@@ -230,32 +233,39 @@ created_at/published_at。
 - 旧 Leader 发布必须带 epoch，下游做 fencing；
 - 必须做故障注入测试：Apply 后崩溃、发布后崩溃、Snapshot 恢复后重发。
 
-## 9. Kafka Consumer 与 Raft Leader（P0 缺口）
+## 9. Matching 输入/输出与 Matching Gateway（V2）
 
-架构基线 §5.4 定义了 `matching-order-cg`，§6.6 说只有 Leader 确认，但没有回答：
+V2 §8.2 Matching 输入：
 
-- 消费组把某 symbol 的 partition 分给一台机器，但这台机器的该 Group 可能不是 Leader；
-- 如果 Follower 消费并 `node.apply`，会变成「向 Follower 提议」；如果三个副本都消费，
-  会重复提议；
-- Leader 切换时，Kafka 分区分配不会自动跟着 Raft Leader 变。
+- `ORDER_READY`：Ledger 已冻结并批准；
+- `CANCEL_READY`：Ledger 已记录撤单请求；
+- `LIQUIDATION_ORDER_READY` / `ADL_ORDER_READY`：Ledger 已确认仓位、数量和 fencing；
+- Config activation / trading halt 等受控命令。
 
-评审意见 V1 P0-2 建议明确二选一：
+V2 §8.3 Matching 输出：
 
-- **A. Leader-only 消费**：每个 Group 的 Leader 在 `onLeaderStart` 创建 Consumer，
-  `assign` 自己的分区和 offset；`onLeaderStop` 关闭。Kafka 消费生命周期绑定 Raft 生命周期。
-- **B. 统一 Matching Gateway 消费 + 转发给 Raft Leader**：网关消费所有 command partition，
-  再按 symbol 找 Leader 转发；Leader 切换由网关重试。
+- `TRADE`：成交事实，必须可靠持久化；
+- `ORDER_ACCEPTED` / `ORDER_REJECTED`；
+- `ORDER_CANCELED` / `CANCEL_REJECTED`；
+- `ORDER_EXPIRED` / `IOC_REMAINDER_CANCELED`；
+- `DEPTH_SNAPSHOT` / `DEPTH_DELTA`。
 
-评审推荐 A，但必须补上：offset 从 Raft 状态机的 Business Apply Offset 恢复；Consumer
-提交 offset 只在 Apply 之后；旧 Leader 被 fencing；分区重分配和 leader 切换不产生重复 apply。
+V2 §8.4：Ledger Order State 与 Matching Order State 是两个关联状态；通过 eventId、orderId、
+orderVersion、symbolSequence 和成交累计量协调，不能用一个字符串让两个服务各自更新。
 
-另一相关冲突：2026-12-27 用户已决定订单入口采用 256 个 Partition（Q9，见
-[ADR-0008](../03-decisions/ADR-0008-command-stream-and-order-partitions.md)）。256 仍小于
-500 个币对，一个 partition 会混多个 symbol，不同 symbol 可能属于不同 Raft Group/Leader；
-「只有 Leader 消费」在 partition 级别无法同时满足多个 symbol 的 Leader。评审 P0-3 的这条
-担忧仍然成立，必须在 Q10 中明确：Leader-only 消费、统一 Matching Gateway，或其他满足
-多 symbol 共用分区的方案。详见
-[../09-open-questions/conflicts.md](../09-open-questions/conflicts.md) Q10。
+**消费方式**：V2 §4 采用 Matching Gateway 统一消费 `ORDER_READY` 等命令，再按 symbol 路由到
+对应 Raft Group。这相当于 V1 评审 P0-2 的方案 B：网关消费所有 command partition，Leader 切换
+时由网关重试。V2 仍需补：
+
+- Offset 从 Raft 状态机的 Business Apply Offset 恢复；
+- Consumer 提交 Offset 只在 Apply 之后；
+- 旧 Leader 被 fencing；
+- 分区重分配和 Leader 切换不产生重复 apply。
+
+> Q10 在 V1 中为 open；V2 选择了 Matching Gateway 方向，但 V2 自身「待冻结」，因此暂记为
+> **V2 采用方案 B，待冻结确认**。256 个 Partition 下多 symbol 共用分区的问题，由 Matching
+> Gateway 按 symbol 路由解决，但 Consumer/Offset/Fencing 细节仍需实现设计。
+> 详见 [../09-open-questions/conflicts.md](../09-open-questions/conflicts.md) Q10。
 
 ## 10. 故障恢复与动态新增 Group
 
@@ -306,6 +316,8 @@ fsync 延迟、快照、CPU 和内存压测决定。必须至少测量：单 Gro
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §5、§8、§9、§19、§25、§27.4、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §5.3–§5.4、§6、§7、§8、§13.2、§15.3、§16、§21.5、§30.3。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-2、P0-3、P0-4、P1、§四。

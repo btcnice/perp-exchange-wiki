@@ -1,13 +1,14 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
-# Runbook: Redis 缓存与风险状态重建
+# Runbook: Redis 缓存与风险状态重建（V2）
 
-> 本页按 `templates/runbook.md` 编写。源文档只给出原则，未给出具体命令和阈值。
-> Redis 不是资金/仓位权威；资金与仓位权威不受缓存故障影响。
+> 本页按 `templates/runbook.md` 编写。V2 中 Ledger 是资金/仓位权威，Redis 只做可重建
+> 缓存；Risk Monitor 从 Ledger 快照/事件 + 最新健康 Mark 重建风险索引。源文档只给出
+> 原则，未给出具体命令和阈值。
 
 ## 症状
 
@@ -68,6 +69,8 @@ updated: 2026-12-27
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §16、§22.3、§23、§24、§25.3、§27.4。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §22.5、§27、§28.3–§28.4、§30.2、§30.3。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-9、P0-10、P1、§五。

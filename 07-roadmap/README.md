@@ -1,16 +1,21 @@
 ---
 status: draft
 owner: lead
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 07 · Roadmap
+
+> **V2 架构（2026-12-31 同步，待冻结）**：V2 §28 的实施顺序见
+> [v2-implementation.md](v2-implementation.md)。V1.1 的 `v1-implementation.md` 保留为历史；
+> V2 未冻结前不进入开发。
 
 ## 文档索引
 
 | 文档 | 内容 | 状态 |
 |---|---|---|
-| [v1-implementation.md](v1-implementation.md) | 架构基线 V1.1 的 V1 实施顺序与交付拆分 | draft |
+| [v2-implementation.md](v2-implementation.md) | V2 重构稿的 11 步实施顺序与前置条件 | draft |
+| [v1-implementation.md](v1-implementation.md) | 架构基线 V1.1 的 V1 实施顺序（历史） | draft |
 | [review-remediation.md](review-remediation.md) | 评审意见 V1 的修正路线（阶段 0/1/2） | draft |
 | [README.md](README.md) | 里程碑草案 | draft |
 
@@ -37,6 +42,8 @@ updated: 2026-12-27
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §27、§28、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md` §20。
 - 评审意见 V1：`contract_architecture_review_v1.md` §六。
-- 现有 Wiki：本文件历史草案。
+- 现有 Wiki：本文件历史草案（M0–M5 为 V1.1 时期草案）。

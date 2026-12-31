@@ -1,120 +1,128 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
-# REST API 与 WebSocket 协议（行情/推送）
+# REST API 与 WebSocket 协议（V2）
 
-> 本页整理架构基线 V1.1 §28 的行情 REST、WebSocket 频道和初始化流程。
-> 订单/账户私有 API 在源文档中没有完整定义，见
-> [`../09-open-questions/product-gaps.md`](../09-open-questions/product-gaps.md)。
+> **V2 架构（2026-12-31 同步，待冻结）**：交易类 REST 面向 OMS/Ledger，行情类查询走
+> Market Data/TDengine/MySQL 历史；WebSocket 由 Push Node 从 NATS 订阅后向客户端推送。
+> 私有频道必须鉴权/租户隔离。最终协议、错误码、分页/限流仍待定。
 
-## 1. REST API
+## 1. REST API（V2 §24.1）
 
-架构基线 §28.1 建议统一前缀 `/api/v1/market`：
+### 1.1 交易类
 
-| API | 说明 | 数据源 |
-|---|---|---|
-| `GET /symbols` | 币对和交易规则 | Config Cache |
-| `GET /ticker?symbol=BTCUSDT` | 单币对最新行情 | Redis |
-| `GET /tickers` | 全币对/指定币对批量行情 | Redis |
-| `GET /klines` | 历史 K 线 | History Store，必要时 Redis 补最近数据 |
-| `GET /klines/current` | 当前 K 线 | Redis |
-| `GET /depth?symbol=...&limit=...` | 盘口快照 | OrderBook/Redis Depth Cache |
-| `GET /trades` | 最近成交列表 | 成交归档/缓存 |
-| `GET /mark-price` | Mark Price | Redis/Price Engine Snapshot |
-| `GET /index-price` | Index Price | Redis/Price Engine Snapshot |
+- `POST /api/v1/orders`：创建订单意图，返回 requestId/orderId 和 `PENDING_LEDGER`；
+- `DELETE /api/v1/orders/{orderId}`：提交撤单意图，返回 `CANCEL_PENDING`；
+- `GET /api/v1/orders/{orderId}`：订单查询；强一致走 Ledger，普通历史查询可走 MySQL 投影；
+- `GET /api/v1/account`：账户查询；响应带 ledgerVersion；
+- `GET /api/v1/positions`：仓位查询；响应带 ledgerVersion；
+- `GET /api/v1/trades`：历史成交从 MySQL；
+- `GET /api/v1/ledger`：历史资金流水从 MySQL。
 
-Kline 查询参数：`symbol`、`type=TRADE|INDEX|MARK`、`interval`、`startTime`、`endTime`、`limit`。
-需要限制最大 `limit`、时间范围和调用频率，避免 1 亿用户规模下历史大范围扫描拖垮数据库。
+### 1.2 行情类
 
-> 这些是源文档建议路径与参数，最终网关前缀、鉴权、分页、错误响应格式仍需定稿。
+- `GET /api/v1/market/ticker`；
+- `GET /api/v1/market/depth`；
+- `GET /api/v1/market/trades`；
+- `GET /api/v1/market/index-price`；
+- `GET /api/v1/market/mark-price`；
+- `GET /api/v1/market/funding-rate`；
+- `GET /api/v1/market/klines`。
 
-## 2. WebSocket 频道
+Kline 历史查询走 TDengine；REST 返回时间范围、limit、revision、isClosed、cursor。用户订单/
+账户/仓位历史走 MySQL 投影。V2 §12.5 的 Kline 示例：
+`GET /api/v1/market/klines?symbol=BTCUSDT&type=TRADE&interval=1m&startTime=...&endTime=...&limit=500`。
 
-客户端只连接 WebSocket Gateway，不直接连接 Kafka。架构基线 §28.2 的频道示例：
+## 2. WebSocket Channel（V2 §24.2）
 
 ```text
 trade.BTCUSDT
 ticker.BTCUSDT
-markPrice.BTCUSDT
-indexPrice.BTCUSDT
 depth.BTCUSDT.20
-kline.BTCUSDT.1m
-kline.BTCUSDT.5m
+indexPrice.BTCUSDT
+markPrice.BTCUSDT
+fundingRate.BTCUSDT
+kline.BTCUSDT.TRADE.1m
+kline.BTCUSDT.INDEX.1m
+kline.BTCUSDT.MARK.1m
+user.order
+user.trade
+user.position
+user.account
+user.liquidation
 ```
 
-实际协议去掉示例中的前导空格，频道命名要在 API 文档中固定。
+V1.1 的 `private.*` NATS Subject 是内部通道，客户端不直接连接 NATS；客户端只连接 WebSocket
+Push Node。
 
-订阅示例：
+## 3. 推送 payload 版本（V2 §24.3）
 
-```json
-{"method":"SUBSCRIBE","params":["kline.BTCUSDT.1m","ticker.BTCUSDT"],"id":1001}
+所有推送消息至少包含：`channel`、`eventType`、`eventTime`、`version/sequence`、`data`。
+
+- 行情状态型事件用 version 覆盖；
+- 深度用 sequence 连续校验；
+- 私有事件用 userSequence/ledgerIndex；
+- 客户端发现 gap 时调用 REST 补偿，不假设 WebSocket 是永久可靠消息队列。
+
+## 4. 初始化与断线重连（V2 §24.4）
+
+1. 客户端建立 WS 并订阅；
+2. Push Node 先注册本地订阅，再获取当前快照；
+3. 快照带版本；订阅期间到达的实时消息按版本排序；
+4. 客户端按版本丢弃旧消息；
+5. 断线后重新订阅并拉取快照/历史补偿。
+
+对于私有订单/成交/资金变更，建议提供 `GET /events?after=ledgerIndex` 或按业务 cursor 补偿
+接口。
+
+## 5. 内部 NATS Subject（V2 §20）
+
+```text
+market.trade.{symbol}
+market.ticker.{symbol}
+market.depth.{symbol}
+market.index.{symbol}
+market.mark.{symbol}
+market.funding.{symbol}
+market.kline.update.{symbol}.{type}.{interval}
+market.kline.closed.{symbol}.{type}.{interval}
+
+private.order.{userId}
+private.trade.{userId}
+private.position.{userId}
+private.account.{userId}
+private.liquidation.{userId}
 ```
 
-推送 Kline 示例：
+客户端不能直连 NATS；NATS ACL、服务端身份、Subject 权限必须配置；私有 Subject 只能由已认证
+Push Node 使用。Core NATS 默认不持久；需要重放的消息需 Kafka/TDengine durable record 或
+JetStream。
 
-```json
-{
-  "channel":"kline.BTCUSDT.1m",
-  "type":"UPDATE",
-  "data":{
-    "symbol":"BTCUSDT","interval":"1m","startTime":1798280000000,
-    "open":"90000","high":"90200","low":"89950","close":"90100",
-    "volume":"0.7","quoteVolume":"63000","tradeCount":4,
-    "isClosed":false,"version":100
-  }
-}
-```
+## 6. 消息语义与背压（V2 §13.5）
 
-- `UPDATE` 表示未封口 Kline 的状态更新；
-- `CLOSED` 表示该 Kline 已封口；
-- 客户端按 `(symbol,type,interval,startTime,version)` 去重和更新。
+- Mark/Index/Last/Ticker 可以合并旧状态，只发最新 version；
+- Depth 可丢弃旧增量，但必须发新快照/重置标记；
+- Kline UPDATE 可合并旧 UPDATE；Kline CLOSED 保留封口状态或要求客户端重拉快照；
+- Trade 不可无语义丢弃；可断开慢客户端并通过 REST 补历史；
+- 私有订单/成交/强平事件不可静默丢弃；需 sequence/cursor + REST 补偿或 durable push。
 
-## 3. REST + WebSocket 初始化流程
+## 7. 待决策
 
-架构基线 §28.3：
-
-1. 客户端先 REST 获取最近 N 根历史 Kline；
-2. 建立 WebSocket 并订阅目标频道；
-3. 服务端注册订阅后推送当前快照（带 version/eventTime）；
-4. 客户端用快照校准 REST 与实时数据之间的缺口；
-5. 后续接收 UPDATE/CLOSED；
-6. 断线重连后重新取快照并恢复订阅，不要求服务端为每个客户端长期保存所有行情历史消息。
-
-若快照与实时消息存在竞态，客户端按版本号丢弃旧消息；服务端可在注册订阅时先建立订阅关系，
-再读取快照并发送，确保不会因「先快照后订阅」漏掉更新。
-
-## 4. 消息语义与背压
-
-- 行情 Kline UPDATE、Ticker、Mark/Index 等状态型数据可以合并，只推最新版本；
-- Trade 明细和用户订单/成交回报属于事件型消息，不得无条件丢弃；
-- 账户私有频道必须做用户鉴权和租户隔离，不能只凭客户端传入 userId 订阅；
-- 慢客户端限制发送队列；可丢弃旧的状态型 UPDATE，只保留最新版本；必须保留 CLOSED/快照
-  校准语义；
-- 监控连接数、每节点订阅数、每 channel fan-out 数、发送队列长度、丢弃数、写失败、
-  P99 推送延迟和重连风暴。
-
-Push Service 内部结构见
-[`../02-architecture/market-data-and-push.md`](../02-architecture/market-data-and-push.md) 第 6 节。
-
-## 5. 鉴权与私有 API
-
-源文档只明确行情 REST/WS 与「账户私有频道必须鉴权/租户隔离」，产品评审还列出账户 API
-（下单、撤单、查订单、持仓、成交、资金流水）和私有 WebSocket（订单、成交、仓位、账户、
-强平、ADL 通知）是缺口。具体路径、字段、限流和错误码尚未定义。
-
-## 6. 待决策
-
-- REST 前缀、鉴权、分页、错误响应格式；
-- WebSocket 频道命名、订阅/退订、心跳、重连协议；
-- 私有 WebSocket 频道与账户 API；
-- Kline `limit`/时间范围限制与限流；
-- 错误码与业务错误语义。
+- V2 是否冻结（Q33）；
+- 请求/响应 envelope、错误码、限流、分页；
+- WebSocket 频道最终命名、心跳/重连协议；
+- 私有事件 cursor 补偿接口；
+- 用户订单/账户/仓位查询强一致 vs MySQL 投影延迟（V2 §29.2 第 11 条）；
+- NATS Core/JetStream 与哪些消息可重放（V2 §29.4 第 19 条）；
+- WebSocket 连接数/订阅数/头部币对更新频率/私有事件可靠性（V2 §29.4 第 21 条）。
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §12.5、§13、§20、§24、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
-  §28.1–§28.4、§21.6。
+  §28（历史协议参考）。
 - 评审意见 V1：`contract_architecture_review_v1.md` §三、§五。

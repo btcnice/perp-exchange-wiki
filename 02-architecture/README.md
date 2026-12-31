@@ -1,68 +1,78 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 02 · 架构（Architecture）
 
-> 本目录整理架构基线 V1.1 与评审意见 V1。评审明确：目前是逻辑架构，尚未通过容量压测、
-> 故障演练证明；未决/冲突项见 [`../09-open-questions/README.md`](../09-open-questions/README.md)。
+> **V2 架构（2026-12-31 同步，待冻结）**：Ledger 是唯一交易状态权威；OMS 只发 OrderIntent；
+> Matching 只接受 Ledger 已批准的 ORDER_READY；MySQL 是历史/查询投影；TDengine 是行情时序；
+> NATS 是实时分发；Kafka 是可重放业务事件总线。总体见 ADR-0010；V2 明确确认的 Ledger
+> Multi-Raft/Projection Checkpoint 见 ADR-0011，Position B 见 ADR-0012。
+> V2 源文档标注「待业务决策冻结」，未冻结前不能作为最终开发依据。
 
 ## 文档索引
 
 | 文档 | 内容 | 状态 |
 |---|---|---|
-| [system-overview.md](system-overview.md) | 总链路、服务边界、核心原则、部署域 | draft |
-| [matching-cluster.md](matching-cluster.md) | JRaft Multi-Raft、四水位、Leader/Follower、撮合 Outbox | draft |
-| [kafka-topics.md](kafka-topics.md) | Kafka 基础、Topic/Partition、Consumer Group、Offset | draft |
-| [settlement-service.md](settlement-service.md) | userId 分片结算、Trade Fan-out、MySQL 切换 | draft |
-| [data-architecture.md](data-architecture.md) | 表清单、数据库分层、虚拟分片、数据保留 | draft |
-| [market-data-and-push.md](market-data-and-push.md) | Index/Mark、Flink K 线、Redis、WebSocket Push | draft |
-| [deployment-and-ha.md](deployment-and-ha.md) | 部署拓扑、故障恢复、500 Group 容量验证 | draft |
+| [system-overview.md](system-overview.md) | V2 总链路、服务边界、数据权威、部署域 | draft |
+| [ledger-cluster.md](ledger-cluster.md) | Ledger 状态机、Multi-Raft、命令、Projection Checkpoint、WAL/Snapshot | draft |
+| [matching-cluster.md](matching-cluster.md) | Matching 输入/输出、Matching Gateway、四水位、Outbox | draft |
+| [kafka-topics.md](kafka-topics.md) | V2 Topic、顺序、Offset、与 Q8/Q9 的冲突 | draft |
+| [settlement-service.md](settlement-service.md) | V2 结算职责收敛到 Ledger、Trade Posting、Coordinator | draft |
+| [data-architecture.md](data-architecture.md) | MySQL 历史/投影、TDengine、Redis、数据保留 | draft |
+| [market-data-and-push.md](market-data-and-push.md) | Market Data、TDengine Kline、NATS、WebSocket Push | draft |
+| [deployment-and-ha.md](deployment-and-ha.md) | Ledger/Matching/Kafka/MySQL/TDengine/NATS 部署与故障恢复 | draft |
 
-## 1. 核心原则
+## 1. 核心原则（V2 §1.3）
 
-- **按 key 分片**：symbol → 撮合 shard；userId → 账本/结算 shard；每 shard 一个 leader；
-- **MySQL 是资金权威**；Redis 只做缓存；
-- **撮合热路径不直接写 MySQL**：撮合状态使用 Raft 状态机 + WAL/快照；订单/资金在 OMS/用户库
-  本地事务中完成，详细边界见各页；
-- **命令幂等**：每个命令带唯一业务键，重试安全；
-- **事件日志为准**：撮合状态以 JRaft 日志/状态机为准；MySQL 是资金权威；SQL 查询与
-  缓存的一致性级别需按场景定义；
-- **先 commit 后回执**：未到多数派 commit 的命令不得返回成功、不得 apply；
-- **Kafka 是输入日志**：消费后作为 Raft 命令 propose，offset 与业务水位绑定，未 commit 可重放；
-- **故障恢复**：leader 切换 + fencing、WAL 回放、快照、对账。
+- **Ledger 是唯一交易状态权威**：资金、冻结、Reservation、订单状态、仓位、保证金、资金费、
+  账本流水由 Ledger 决定；MySQL/Redis/TDengine/NATS 都不能成为第二套权威；
+- **撮合只决定成交事实**：Matching 维护订单簿和成交顺序，不直接改资金/仓位；
+- **冻结先于撮合**：Ledger 确认冻结和订单可执行后才发 `OrderReadyForMatching`；
+- **成交后结算由 Ledger 执行**：Trade 可靠进入 Ledger，Ledger Apply 后产生资金/仓位/订单变化；
+- **历史投影不反向写权威状态**：MySQL Projector 只消费 Ledger/Matching 事实；
+- **事件至少一次 + 幂等**：不承诺跨 Kafka、Raft、Ledger、MySQL、NATS 的端到端 exactly-once；
+- **用户内顺序优先**：同一用户跨币对共享 Cross Pool，由同一 Ledger 分片/用户序列串行；
+- **市场数据和账务数据分域**：NATS 低延迟 fan-out；Kafka/持久化日志负责可重放业务事实；
+  TDengine 保存时序历史；
+- **行情不健康不得触发错误强平**：Mark 必须有版本、新鲜度和来源健康状态；
+- **所有容量指标必须压测**：1 亿用户、500 币对是目标规模，不可直接换算 TPS/机器数。
 
-## 2. 高可用（草案）
+## 2. 高可用（V2）
 
-- 每种有状态角色：leader + follower 复制，quorum commit；
-- 网关/OMS/结算消费者：多实例扩展；订单/资金权威在 MySQL，结算顺序由 userId Partition +
-  DB shard 保护；
+- Ledger：固定数量 JRaft Groups（Multi-Raft），quorum commit + Snapshot；
+- Matching：每 symbol 一个 JRaft Group，quorum commit + Snapshot；
 - Kafka：高可用分区 + 足够保留时间；
-- MySQL：用户选择半同步复制方向，半同步不等于严格 RPO=0；
-- DB：资金权威，按 user shard 备份/恢复；
-- Redis/Flink/Push：缓存/计算/连接层，可重建或重连。
+- MySQL：历史/查询投影，需主从/备份/Projector 恢复；
+- TDengine：行情时序存储，需 WAL/replica/backup；
+- NATS：实时分发；Core NATS 默认不持久，JetStream 可选；
+- Redis：可重建缓存；
+- WebSocket Push：多节点，连接归属具体节点。
 
 ## 3. 可观测性
 
-延迟、错误、队列深度、复制延迟、commit 延迟、投影滞后、对账差异；
-全链路 trace + 审计日志（不含凭据）。详细指标见
-[`../05-standards/observability.md`](../05-standards/observability.md)。
+Ledger/ Matching / Kafka / MySQL Projector / TDengine / NATS / WebSocket 的水位、延迟、队列、
+复制、重放、慢消费者、对账差异；全链路 trace + 审计日志（不含凭据）。详见
+[../05-standards/observability.md](../05-standards/observability.md)。
 
 ## 4. 待决策
 
-- 具体技术选型、部署形态、容量模型、多活方案；
-- Kafka Consumer 与 Raft Leader 关系；
-- 500 symbol 与 Kafka partition 映射；
-- 撮合事件 Outbox 原子恢复；
-- 用户库单一写者（Q21；用户串行/用户间并行已由 ADR-0009 决议）；
-- 多 AZ/DR、RTO/RPO。
+- V2 是否冻结（Q33）；
+- V2 Topic 划分 vs Q8（Q31）、OrderReady/CancelReady 顺序（Q32）；
+- Ledger Group 数量/拓扑/持久化 fsync/Snapshot/备份/RPO/RTO；
+- MySQL 历史投影强一致/Projector 重放；
+- TDengine/NATS 的版本/部署/HA/保留；
+- Kline 聚合实现（Flink vs Market Data）；
+- 容量/SLO/多 AZ/DR；
+- V2 §29 其他开放项。
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §1–§6、§9–§13、§19–§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
-  §1.2–§1.3、§2–§3、§5–§9、§13–§17、§21–§30。
+  §1–§3、§5–§9、§13–§17、§21–§30（历史背景）。
 - 评审意见 V1：`contract_architecture_review_v1.md` §0、§一、§四、§五。
-- 用户决议：2026-12-27（Q8/Q9/Q12，ADR-0008/ADR-0009）。
-- 现有 Wiki：本文件历史草案。
+- 相关 ADR：ADR-0010、ADR-0011、ADR-0012、ADR-0013。

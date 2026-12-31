@@ -38,6 +38,7 @@ updated: 2026-12-27
 | 结算分片 | 按 userId | 同一用户内串行，不同用户并行 |
 | 用户内并发 | 同用户串行 | 覆盖共享账户、全仓池、跨币对仓位 |
 | 用户间并发 | 不同用户并行 | 不同 userId 可由不同 Worker/DB Shard 处理 |
+| 仓位模型 | 多独立仓位（positionId） | V2 已确认 B，见 ADR-0012；同一分组维度可有多条 Position |
 | Risk Limit | 多档风险限额 | 正式档位参数仍待确认 |
 | 最大杠杆 | 系统上限 100x，实际受 Risk Tier 限制 | 正式档位仍待确认 |
 | 数量步长 | 暂时等于最小下单数量，后续核实 | 仍待核实 |
@@ -64,7 +65,9 @@ updated: 2026-12-27
 - Kafka 解耦订单入口、撮合和结算；
 - JRaft Multi-Raft 保证单个币对撮合状态的复制与一致性；
 - 结算服务多实例横向扩展，按 userId 分片，同一用户串行、不同用户并行；
-- MySQL 作为账户资金权威数据源；Redis 只做缓存，不作为资金真相；
+- **V2 架构方向（2026-12-31 同步，待冻结）**：Ledger 实时状态机作为唯一交易状态权威；
+  MySQL 作为历史记录/查询投影；TDengine 承担行情时序与 K 线；NATS 承担实时行情/私有事件
+  分发；Redis 只做可重建缓存；Kafka 继续作为可重放业务事件总线；
 - 钱包余额由独立 Wallet Service 管理；Contract Service 只管理合约账户的
   `available_balance`、`frozen_balance`。
 
@@ -92,4 +95,6 @@ updated: 2026-12-27
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §1.1、§10.1、§11.2、§16、§19.1–§19.3、§21.1、§21.5、「最终架构基线」。
 - 评审意见 V1：`contract_architecture_review_v1.md` §0、§二、§三、§五、§六。
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §1.1、§1.3、§14、§29.5、§30。
 - 现有 Wiki：`00-charter/README.md`（非目标草案）。

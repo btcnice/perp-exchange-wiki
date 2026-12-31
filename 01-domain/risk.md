@@ -1,20 +1,24 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 风控（Risk Monitor 与风险数据）
 
-> 本页整理架构基线 V1.1 的风险服务边界、风险输入、风险快照与全量校验。
-> 保证金公式、强平、ADL、保险基金见 [margin-and-liquidation.md](margin-and-liquidation.md)。
+> **V2 架构（2026-12-31 同步，待冻结）**：Risk Monitor 订阅 Ledger 的 Account/Position/
+> Reservation 事件与 Mark Price，维护风险快照；只输出判断和命令，不直接写 Ledger。V2
+> 延续风控模式 A、梯度减仓 A、ADL A。保证金公式、强平、ADL、保险基金见
+> [margin-and-liquidation.md](margin-and-liquidation.md)。
 
 ## 1. 目标
 
 - 实时增量计算用户风险，定时全量扫描校验；
-- 只产生风险判断和指令，不直接更新 `contract_account` / `contract_position`；
+- 只产生风险判断和指令，不直接更新 Ledger 的账户/订单/仓位；
 - 风险快照记录完整版本，可重建、可审计；
-- 风控/持久化/多数派不可用时 fail-closed，不允许先放行。
+- 风控/持久化/多数派不可用时 fail-closed，不允许先放行；
+- V2 中 Ledger 执行强平/ADL 指令时会再次校验最新 positionVersion、markPriceVersion、
+  riskConfigVersion 和 Case fencing（V2 §16.2）。
 
 ## 2. 服务边界（源文档建议）
 
@@ -32,21 +36,24 @@ updated: 2026-12-27
 - **梯度减仓 A**：优先降低风险贡献并考虑流动性；
 - **ADL A**：独立 ADL Engine，排名后生成专用 ADL 执行指令。
 
-风险服务只能产生风险判断和指令，不得直接更新 `contract_account` 或 `contract_position`；
-实际仓位、余额变化必须经 OMS/撮合/结算链路完成。
+风险服务只能产生风险判断和指令，不得直接更新 Ledger 账户/仓位；
+V2 中实际资金、仓位变化必须经 Ledger Apply，成交事实由 Matching 产生，强平/ADL 订单也必须
+先通过 Ledger 校验。
 
 ## 3. 风险状态输入
 
-Risk Monitor 订阅（§22.2）：
+V2 §16.1：Risk Monitor 订阅 Ledger 的 Account/Position/Reservation 事件，以及 Mark Price：
 
-- `mark-price`：Mark Price、priceVersion、eventTime、sourceHealth；
-- `position-event`：结算成功后产生的 Position 变化；
-- `account-event`：账户余额/冻结用途/保证金池变化；
-- `reservation-event`：开仓订单冻结、撤单释放、订单状态变化；
-- `risk-config-change`：Risk Tier、MMR、扣减额和风险参数版本变化。
+- `accountVersion` / `positionVersion` / `reservationVersion`；
+- `markPriceVersion` / `sourceHealth` / `eventTime`；
+- `riskConfigVersion` / `symbolConfigVersion`；
+- V1.1 §22.2 的 `position-event`、`account-event`、`reservation-event`、`risk-config-change`
+  语义仍可沿用；V2 中这些事件由 Ledger 产生；
+- 每个 Risk Snapshot 不得混用不兼容版本，记录全部输入版本和计算时间。
 
-风险状态不能混合不同版本的数据。每个 Risk Snapshot 应记录 `accountVersion`、
-`positionVersion`、`reservationVersion`、`markPriceVersion`、`riskConfigVersion` 和计算时间。
+V2 §16.2 的风险状态：NORMAL、WARNING、RESTRICT、LIQUIDATION_PENDING、LIQUIDATING、RECOVERY。
+Risk Monitor 按 symbol 找受影响用户、按 userId 重算 Cross/Isolated 风险；定时按 Ledger Shard
+做全量校验，发现缺口则重建。
 
 ## 4. 风险计算
 
@@ -75,11 +82,11 @@ Mark Price Event (symbol)
   -> 达到阈值则发 Risk Event
 ```
 
-Position/Account Event 路径：
+Position/Account Event 路径（V2 中来自 Ledger）：
 
 ```text
-Settlement Commit
-  -> position/account event
+Ledger Apply（结算/仓位/账户变化）
+  -> Ledger Position/Account/Reservation Event
   -> Risk Monitor 按 userId 分片
   -> 更新 UserRiskState
   -> 重新计算 Cross / Isolated 风险
@@ -101,8 +108,11 @@ Settlement Commit
 - `risk_position_snapshot`：user_id、symbol、position_side、margin_mode、position_qty、
   entry_price、mark_price、notional、unrealized_pnl、maintenance_margin、risk_ratio、
   position_version、mark_price_version、risk_config_version、calculated_at。
+  **V2 Position B 下必须增加 positionId**（每个独立仓位一行），不能只按
+  `(user_id, symbol, position_side)` 聚合覆盖。
 
-风险快照是计算结果/可重建数据，**不是**账户、仓位或资金流水的权威来源。
+风险快照是计算结果/可重建数据，**不是**账户、仓位或资金流水的权威来源。风险输入以 Ledger
+账户/仓位/Reservation 为准；MySQL 仅保留可审计快照/查询投影。
 
 ## 7. 工程约束
 
@@ -137,21 +147,30 @@ Settlement Commit
 - P0-9：风险监控基于 Kafka 异步事件，Mark Price 更新到风险快照的延迟是否有 SLA，
   是否会因延迟导致错误强平；
 - P1：风险事件顺序与版本、Mark Price 更新 fan-out、风险计算 SLO、延迟、全量校验；
-- P1：`contract_position` 唯一键与 `margin_mode`、`cross_margin_account` 冗余字段；
+- `contract_position` 唯一键与 `margin_mode` 已由 V2 Position B/ADR-0012 取代；
+  `cross_margin_account` 冗余字段在 V2 Ledger 账户模型中由 Ledger 权威状态取代，MySQL 只做
+  投影（仍需设计投影表与版本）；
 - §二.7：USDT 稳定币风险（脱锚、链上转账风险、资金池风险）需定义极端情况下的估值和风控。
+
+V2 进展：Risk Monitor 的输入明确为 Ledger 事件 + Mark Price；风险状态增加 NORMAL/WARNING/
+RESTRICT/LIQUIDATION_PENDING/LIQUIDATING/RECOVERY；强平/ADL 指令执行前由 Ledger 再次校验
+positionVersion/markPriceVersion/riskConfigVersion 和 Case fencing。
 
 ## 11. 待决策
 
-- 风险阈值、风险等级划分与动作矩阵；
-- Mark Price 更新到风险快照的 SLA；
+- V2 风险状态/动作矩阵、风险计算 SLO、Mark 到风险快照的 SLA；
 - 全量校验频率、范围、差异处置；
 - 风险事件顺序/版本与幂等；
-- 风险快照保留与归档；
+- 风险快照保留与归档（MySQL/TDengine 边界）；
 - 多空对冲/组合保证金规则；
-- USDT 稳定币风险处置。
+- USDT 稳定币风险处置；
+- V2 Position B 下风险聚合与 positionId 的关系；
+- 强平/ADL 参数（V2 §29.5）。
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §14.3、§16、§17、§22.4、§27。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §18.5、§22、§29.3、§30.3、§30.4、「最终架构基线」。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-9、P1、§二、§四、§五。

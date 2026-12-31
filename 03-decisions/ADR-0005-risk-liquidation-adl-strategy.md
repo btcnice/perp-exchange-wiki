@@ -1,11 +1,14 @@
 ---
 status: approved
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 adr: ADR-0005
 ---
 
 # ADR-0005: 风控模式 A、梯度减仓 A 与 ADL A
+
+> **V2 状态：继续有效。** V2 §16.2、§17 明确延续 V1.1 的实时增量 + 全量校验、梯度减仓 A、
+> 独立 ADL Engine 方向；但执行必须经 Ledger Apply，具体强平/ADL 参数仍待 V2 §29.5 确认。
 
 ## Context
 

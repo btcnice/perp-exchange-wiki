@@ -1,176 +1,179 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
-# 系统总览与端到端数据流
+# 系统总览与端到端数据流（V2）
 
-> 本页整理架构基线 V1.1 的总链路、服务边界、核心原则与部署域。
-> 组件细节分别见同目录的 [matching-cluster.md](matching-cluster.md)、
-> [kafka-topics.md](kafka-topics.md)、[settlement-service.md](settlement-service.md)、
-> [data-architecture.md](data-architecture.md)、
-> [market-data-and-push.md](market-data-and-push.md)、
-> [deployment-and-ha.md](deployment-and-ha.md)。
+> **V2 架构（2026-12-31 同步，待冻结）**：Ledger 实时状态机是唯一交易状态权威；OMS 只发
+> OrderIntent，Ledger 校验并冻结后产生 OrderReady，Matching 只消费已批准订单；成交可靠进入
+> Ledger 结算；MySQL 是历史/查询投影；TDengine 是行情时序存储；NATS 是实时分发；Kafka 是
+> 可重放业务事件总线。总体见 ADR-0010；已确认子项见 ADR-0011/0012/0013。
+> V2 源文档标注「待业务决策冻结」，未冻结前不能作为最终开发依据。
 
-## 1. 总体链路（源文档）
+## 1. V2 逻辑架构
 
-架构基线 §1.2：
+V2 §2.1 的简化架构：
+
+```text
+Client / REST / WS
+  -> API Gateway / Auth
+  -> Order Service（OrderIntent / CancelIntent）
+  -> Kafka Order Bus
+  -> Ledger Cluster（funds / holds / orders / positions / risk / WAL+Snapshot+Raft）
+       ├── OrderReadyForMatching -> Kafka -> Matching Gateway -> JRaft Matching
+       │        -> Trade / Depth / OrderLifecycle
+       │             ├── Trade -> Ledger Trade Ingest / Apply
+       │             └── Depth -> Market Data -> NATS
+       ├── Ledger Events -> MySQL History Projector
+       ├── Ledger Events -> Risk Monitor / Liquidation
+       └── Ledger Events -> NATS private events（可选）
+  -> NATS market/private -> WebSocket Push Nodes -> Clients
+
+External Venue Adapters -> Index Engine -> Mark Engine -> NATS + TDengine + Risk
+Matching Trade -> Market Trade Engine -> Kline Aggregator -> TDengine + NATS
+Funding Engine -> FundingRate NATS + FundingSettlement Command -> Ledger
+Risk Monitor -> Liquidation Engine -> Ledger Case/Lock -> Matching -> Trade -> Ledger
+```
+
+## 2. 关键主链路（V2 §2.2、§5.1）
 
 ```text
 Client
-  |
-  v
-API Gateway / Auth
-  |
-  v
-Contract Order Service (OMS)
-  |  1. 参数/规则/仓位/风险/保证金校验
-  |  2. MySQL 本地事务：冻结资金 + Reservation + Order + Outbox
-  v
-Outbox Publisher
-  |
-  | Kafka: contract-order
-  v
-Matching Gateway / Kafka Consumer
-  |
-  v
-JRaft Multi-Raft Matching Cluster
-  |  每个 symbol 对应一个 Raft Group（V1 推荐）
-  |  Leader 执行确定性撮合，Follower 复制日志并 Apply
-  v
-Matching Event Outbox / Event Publisher
-  |
-  | Kafka: contract-trade / contract-order-result
-  v
-Contract Settlement Service
-  |  按 userId 分区消费
-  |  将一笔 Trade 拆成买方、卖方用户结算事件
-  |  同一用户串行；不同用户并行
-  v
-User DB Shard (MySQL)
-  |  本地事务：账户、仓位、Ledger、SettlementRecord、Outbox
-  v
-Risk Service / Position Query / Notification / Data Platform
+  -> API Gateway
+  -> Order Service（OrderIntent）
+  -> Kafka: order.intent
+  -> Ledger: Validate + Reserve/Frozen + Create Ledger Order
+  -> Ledger Apply Success
+  -> Kafka: ledger.order-ready
+  -> Matching Gateway
+  -> JRaft Matching Group
+  -> Kafka: matching.trade / matching.order-lifecycle / matching.depth
+  -> Ledger Ingest Trade Event
+  -> Ledger Apply Settlement
+  -> Ledger Event Outbox
+  -> MySQL History Projector
+  -> Risk Monitor / Private Push
 ```
 
-### 1.1 关键语义（§1.2）
+- OMS 发送的是**下单意图**，不是已授权撮合的订单；
+- Ledger 做可用资金、订单参数、仓位方向、保证金、手续费预留和风险的最终校验；
+- Ledger 成功 Apply 冻结后产生 `ORDER_READY`；
+- Matching 只消费 `ORDER_READY`，不消费未冻结的 `ORDER_INTENT`；
+- Ledger 拒绝时发 `ORDER_REJECTED`，订单不会进入撮合。
 
-- OMS 数据库事务提交成功，才允许订单事件进入 Kafka；
-- Kafka ACK 只表示 Broker 已确认消息，不代表撮合成功；
-- 撮合成功以 JRaft 状态机成功 Apply 为准；
-- 成交事件必须由撮合状态机确定后产生，并可靠发布；
-- 结算成功以用户所在 DB 分片的本地事务提交为准；
-- Kafka Offset 只能在对应业务事件连续、成功 Apply/结算后提交；
-- 系统采用至少一次投递 + 业务幂等，不宣称端到端 exactly-once。
+## 3. 五条关键约束（V2 §30）
 
-### 1.2 最终主链路（§最终架构结论）
+1. Ledger Apply 冻结成功之前，订单绝不能进入撮合；
+2. Matching 只产生撮合事实，不直接修改用户资金和仓位；
+3. Trade 必须可靠进入 Ledger；Ledger 才能决定成交后的账户和仓位变化；
+4. MySQL 是历史/查询投影，TDengine 是行情时序存储，NATS 是实时分发；三者都不能替代 Ledger
+   权威状态；
+5. 爆仓订单也必须经过 Ledger 校验、Matching 成交和 Ledger 结算，不能由 Liquidation Service
+   直接扣余额或改仓位。
 
-```text
-OMS
-  -> MySQL Transaction（冻结 + Order + Reservation + Outbox）
-  -> Kafka contract-order（key=symbol）
-  -> Matching Consumer
-  -> JRaft Group（每 symbol 一个 Group）
-  -> StateMachine Apply（OrderBook + 幂等 + Business Apply Offset）
-  -> Matching Event Outbox
-  -> Kafka trade fact
-  -> Trade Fan-out
-  -> Kafka contract-settlement（key=userId）
-  -> Settlement Worker（用户内串行）
-  -> User DB Shard Transaction（Account + Position + Ledger + SettlementRecord）
-```
+## 4. 服务职责（V2 §4）
 
-三个顺序边界：
-
-1. 订单撮合顺序：按 symbol 分区，进入对应 JRaft Group；
-2. 用户资金结算顺序：按 userId 分区，同一用户串行；
-3. 资金事实顺序：由用户 DB 分片内的 MySQL 事务、Ledger、幂等记录和业务水位保证。
-
-## 2. 核心原则（§1.3）
-
-1. **单一权威**：MySQL 是合约账户资金权威；不能同时让 Redis、撮合内存或 WAL 成为第二套资金权威。
-2. **撮合确定性**：同一个 Raft Group 的所有副本，对同一日志必须得到相同状态。
-3. **币对内有序**：同一 symbol 的订单进入固定 Kafka Partition，再进入对应 Raft Group。
-4. **用户内串行**：共享账户、全仓保证金池和多个币对仓位由同一用户结算顺序保护。
-5. **跨用户并行**：不同 userId 可以由不同 Settlement Worker/DB Shard 并行处理。
-6. **业务事件可重放**：订单事件、成交事件、结算事件具备稳定 eventId、业务幂等键和来源位点。
-7. **配置版本化**：订单和成交记录规则版本，防止规则修改后历史订单无法解释。
-8. **性能数字必须压测**：设计目标、理论值和实际压测结果分开记录。
-
-## 3. 服务职责与边界（§3）
-
-| 服务 | 核心职责 | 不应该做的事 |
+| 服务 | 核心职责 | 不负责 |
 |---|---|---|
-| API Gateway | 鉴权、限流、协议入口 | 修改账户资金 |
-| Contract Order Service / OMS | 订单校验、冻结、订单记录、Outbox | 直接撮合、直接改仓位 |
-| Config Service | Symbol/Risk/Fee 配置版本管理 | 在撮合中临时猜测规则 |
-| Outbox Publisher | 可靠发布事务事件 | 把 Kafka ACK 当业务完成 |
-| Matching Gateway | Kafka 消费、symbol 路由、Raft 提交 | 成为订单簿权威 |
-| JRaft Matching Group | 确定性撮合、订单簿状态、撮合日志 | 直接改用户资金 MySQL |
-| Matching Event Publisher | 发布撮合结果、成交事件 | 未经 Apply 就发布成交 |
-| Contract Settlement Service | 按用户更新账户、仓位、Ledger | 直接决定强平、绕过撮合 |
-| Risk Service | Mark Price 风险计算、预警、强平决策 | 直接修改 Position/Balance |
-| Wallet Service | 钱包余额与链上资产管理 | 由合约服务维护钱包余额 |
-| Query / Market Data | 查询、行情、WebSocket 推送 | 成为资金权威 |
+| API Gateway | 鉴权、限流、协议转换、请求 ID | 资金和仓位写入 |
+| Order Service / OMS | 接收下单/撤单请求、基础参数校验、生成 OrderIntent、幂等响应 | 最终资金冻结、仓位修改、直接撮合 |
+| Ledger Service | 唯一交易状态权威；资金、冻结、订单、仓位、账本、结算、强平执行校验 | 订单簿撮合、行情 K 线 |
+| Ledger Router | userId → virtual shard → Ledger group 路由 | 业务决策 |
+| Ledger Projector | Ledger Event → MySQL 历史/查询投影 | 回写 Ledger |
+| Matching Gateway | 消费 ORDER_READY，按 symbol 路由 Raft Group | 资金冻结 |
+| Matching Engine | 订单簿、价格时间优先撮合、订单生命周期、深度事件 | 资金/仓位结算 |
+| Matching Event Publisher | 从可恢复事件日志发布 Trade/Depth/Lifecycle | 在状态机回调里调用外部服务 |
+| Market Data Service | Trade/Depth 消费、Last、Ticker、深度组装、Kline 聚合 | 用户资金结算 |
+| Index Price Engine | 多源指数采集、清洗、加权、健康状态 | 直接写仓位 |
+| Mark Price Engine | Index + Fair Basis 计算 Mark | 直接触发无校验的强平 |
+| Funding Engine | 资金费率计算、周期快照、资金费结算指令 | 自己直接改用户余额 |
+| Risk Monitor | 风险快照、增量计算、全量校验、风险预警 | 直接改 Ledger 状态 |
+| Liquidation Engine | Case、梯度减仓计划、强平命令生成 | 直接改仓位 |
+| Insurance Fund | 平台保险基金账本和穿仓处理 | 用户账户普通结算 |
+| ADL Engine | 候选人排名、版本校验、ADL 指令 | 直接改候选人仓位 |
+| NATS | 行情/推送事件分发 | 资金事实持久化权威 |
+| WebSocket Push | 连接、订阅、fan-out、背压、鉴权 | 直接访问撮合或 Ledger 内存 |
+| TDengine | Tick、Kline、价格和资金费历史 | 交易账户权威 |
+| MySQL | 历史、审计、查询投影、Case 记录 | 实时交易状态权威 |
+| Redis | 可重建缓存、深度快照、推送控制面 | 资金/仓位权威 |
 
-## 4. 部署域（§30.1、§17.1）
+## 5. 数据权威边界（V2 §3）
 
-源文档给出的逻辑部署域：
+| 数据 | 权威位置 | 持久化 | MySQL 是否可写回 |
+|---|---|---|---|
+| 用户合约资金、冻结、账本 | Ledger 状态机 | Ledger WAL/Raft Log + Snapshot | 否，只做投影/历史 |
+| 当前订单状态 | Ledger | Ledger WAL/Raft Log + Snapshot | 否，只做查询投影 |
+| 当前仓位/保证金 | Ledger | Ledger WAL/Raft Log + Snapshot | 否，只做查询投影 |
+| 撮合订单簿 | Matching 状态机 | Matching Raft Log + Snapshot | 否 |
+| 成交事实 | Matching committed event | Matching durable event outbox/log | MySQL 归档副本，不反向决定成交 |
+| 历史订单/成交/账本 | MySQL History DB | MySQL | 可重建投影，不是实时权威 |
+| K 线、价格 tick、资金费历史 | TDengine | TDengine WAL/replica/backup | 不适用 |
+| 实时行情广播 | NATS | JetStream 可选；Core NATS 默认不持久 | 不作为历史真相 |
+| 低延迟缓存 | Redis | 可重建 | 否 |
+
+MySQL 投影与 checkpoint 的详细协议见 [ledger-cluster.md](ledger-cluster.md) 与
+[data-architecture.md](data-architecture.md)。
+
+## 6. 部署域（V2 §26、§2.1）
 
 ```text
 [API / OMS]
-  API Gateway -> Order Service -> User MySQL Shards -> OMS Outbox Publisher
-
+  API Gateway -> Order Service -> Kafka Order Bus
 [Kafka Platform]
-  Order / Cancel / Trade Fact / Settlement / Market / Risk / Liquidation / ADL Topics
-
+  Order/Cancel Intent / Ledger-OrderReady / Matching-Trade / Settlement / Funding / Risk /
+  Liquidation / ADL Topics
+[Ledger Platform]
+  Ledger Router -> Fixed Ledger JRaft Groups（Multi-Raft, WAL + Snapshot + Projection Checkpoint）
+  Ledger Event Outbox -> Kafka / NATS private events
+  Ledger Projector -> MySQL History
 [Matching Platform]
-  Matching Gateway -> JRaft Multi-Raft Nodes (500 Groups, 3 replicas/group)
-  Per Group: WAL/Log + Snapshot + OrderBook StateMachine + Recoverable Event Outbox
-
-[Settlement Platform]
-  Trade Fanout -> UserId Settlement Router -> Settlement Workers -> User DB Shards
-
+  Matching Gateway -> JRaft Matching Nodes（每 symbol 一个 Group，3 副本）
+  Matching durable event outbox -> Kafka
+[Settlement / History]
+  Trade Fanout/Router -> Ledger Trade Ingest -> Ledger Apply -> MySQL Projector
+  Settlement Coordinator（双方完成/重试/对账）
 [Market Platform]
-  External Adapters -> Index Engine -> Mark Engine
-  Matching Trade Events -> Last Price / Orderbook Market Data
-  Kafka -> Flink Kline Jobs -> Redis Cache + History Store + Push Events
-
-[Risk & Liquidation Platform]
-  Risk Monitor (incremental + periodic reconciliation)
-  -> Liquidation Engine -> OMS/Matching -> Settlement
-  -> Insurance Fund -> ADL Engine (if policy triggers)
-
-[Push Platform]
-  Kafka Market Events -> WebSocket Push Nodes -> Web/App Clients
+  External Adapters -> Index Engine -> Mark Engine -> NATS + TDengine
+  Matching Trade -> Market Trade Engine -> Kline Aggregator -> TDengine + NATS
+  Market Data -> NATS -> WebSocket Push Nodes -> Clients
+[Risk & Liquidation]
+  Risk Monitor -> Liquidation Engine -> Ledger Case/Lock -> Matching -> Trade -> Ledger
+  Insurance Fund / ADL Engine
+[Storage]
+  MySQL History/Query Projection; TDengine Market Time Series; Redis Cache; Kafka durable bus
 ```
 
-> 评审意见 V1 P0-10 指出：目前只有逻辑架构，缺少 500 Group × 3 副本的部署容量核算、
-> 多 AZ/DR、RTO/RPO 和压测/演练结果；不能据此声称已经满足 1 亿用户 / 500 币对容量。
+## 7. V1.1 → V2 的主要变化
 
-## 5. 评审结论
+| 领域 | V1.1 | V2 |
+|---|---|---|
+| 资金/仓位权威 | MySQL 事务表 | Ledger 实时状态机 |
+| 下单冻结 | OMS 本地 MySQL 事务冻结后发撮合 | OMS 发 OrderIntent；Ledger 校验/冻结后发 OrderReady |
+| 订单管理 | OMS/Settlement/MySQL 分担 | Ledger 管理交易订单状态；OMS 管接入/请求/查询编排 |
+| 成交处理 | Settlement 直接更新用户 DB | Matching Trade → Ledger Apply/Settlement |
+| 历史数据 | MySQL 兼顾当前状态和历史 | MySQL 主要历史/投影 |
+| K 线 | Flink → Redis + History Store | Market Data 聚合 → TDengine |
+| 实时分发 | Kafka Consumer / WebSocket | NATS → WebSocket Push Nodes |
+| 深度行情 | Matching → Kafka → Market/Push | Matching Depth Event → Market + NATS |
+| 爆仓 | Risk/Liquidation + OMS/Matching/Settlement | 保留风险策略，执行统一进入 Ledger + Matching |
 
-评审意见 V1 §0：
+## 8. 当前状态
 
-- 逻辑架构方向正确，但有几个正确性缺口；
-- 并发扩展有扩展思路，缺容量模型和压测证明；
-- 高可用有 Raft/半同步思路，缺多 AZ/DR/SLO/演练落地；
-- 金融正确性不完整：资金费率、复式记账、清算会计、舍入规则缺失；
-- 产品完整度缺交易/合规/账户/API 功能。
+- V2 总体：**draft / 待业务决策冻结**（ADR-0010）；
+- 已明确确认：Ledger Multi-Raft 路线 A、MySQL Projection Checkpoint 进状态机/Snapshot、
+  Position B、继续支持 Hedge + Cross/Isolated（ADR-0011/0012/0013）；
+- V2 与 Q8 的 Topic 划分冲突见 Q31/Q32；V2 §29 的开放项见
+  [../09-open-questions/v2-open-items.md](../09-open-questions/v2-open-items.md)；
+- V1.1 的 ADR-0002/0003/0004/0006 已 deprecated；
+- 评审意见 V1 的 P0：部分被 V2 回应，部分仍待拍板（资金费率、舍入、清算参数、容量验证等）。
 
-> 「能抗高并发高可用」目前是设计意图，不是可证明结论。
+## 9. 来源
 
-## 6. 待决策
-
-- 具体技术选型、部署形态、容量模型、多活方案；
-- 服务拆分/合并部署边界；
-- OMS、撮合、结算、风控对同一用户库的写权限与命令顺序；
-- 多 AZ/DR、RTO/RPO；
-- 哪些模块先做、哪些延后。
-
-## 来源
-
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §1–§5、§9–§13、§19–§23、§25–§30。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
-  §1.2–§1.3、§2、§3、§17.1、§30.1、「最终架构结论」、「最终架构基线」。
-- 评审意见 V1：`contract_architecture_review_v1.md` §0、§五。
+  §1–§3、§17、§30（历史背景）。
+- 评审意见 V1：`contract_architecture_review_v1.md` §0、§一、§五、§六。
+- 相关 ADR：ADR-0010、ADR-0011、ADR-0012、ADR-0013。

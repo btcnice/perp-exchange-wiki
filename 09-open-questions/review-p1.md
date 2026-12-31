@@ -1,12 +1,15 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 评审意见 V1 · P1 问题清单
 
 > 评审 P1 是「还需要尽快补的设计」。以下逐项登记，不做裁决。
+> **V2 更新**：Q17（Position 唯一键）已由 Position B/ADR-0012 关闭；Q18 由 V2 Ledger 账户
+> 模型取代；Q21 由 V2 Ledger 唯一写状态解决；Q19/Q20/Q22 等仍 open。V2 §29 另有 30 项待确认
+> 见 [v2-open-items.md](v2-open-items.md)。
 
 ## 1. 事件 ID 必须可复现
 
@@ -73,3 +76,5 @@ symbol/side 能否同时存在 Cross 和 Isolated。若不允许，必须在业�
 ## 来源
 
 - 评审意见 V1：`contract_architecture_review_v1.md` §一 P1、§四。
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §14–§25、§29（V2 进展）。

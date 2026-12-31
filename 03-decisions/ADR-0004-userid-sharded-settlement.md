@@ -1,11 +1,16 @@
 ---
-status: approved
+status: deprecated
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 adr: ADR-0004
 ---
 
 # ADR-0004: userId 分片结算与用户内串行
+
+> **V2 状态：deprecated（2026-12-31）。** V2 将结算收敛到 Ledger：Trade Fanout/Router 将
+> Posting 路由到用户 Ledger 分片，Ledger Apply 完成结算；用户内串行/用户间并行与同用户同
+> Ledger Group 的原则保留（ADR-0009、ADR-0011）。本 ADR 的独立 Settlement Service 直写
+> 用户 MySQL 的设计由 V2 取代，见 ADR-0010。
 
 ## Context
 

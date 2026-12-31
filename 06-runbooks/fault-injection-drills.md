@@ -1,13 +1,14 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
-# Runbook: 故障注入与演练清单
+# Runbook: 故障注入与演练清单（V2）
 
 > 本页按 `templates/runbook.md` 编写，但它不是事故处置手册，而是**演练计划与验收清单**。
-> 源文档没有给出全部演练命令、阈值和排期，需在演练前补齐。
+> V2 §27.4 新增 Ledger、Projection Checkpoint、TDengine、NATS、WebSocket 等场景；源文档
+> 没有给出全部演练命令、阈值和排期，需在演练前补齐。
 
 ## 症状
 
@@ -87,6 +88,8 @@ updated: 2026-12-27
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §22、§25.3、§27.4、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §20.2、§30.2、§30.3、§30.4。
 - 评审意见 V1：`contract_architecture_review_v1.md` §五、§六。

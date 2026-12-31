@@ -1,11 +1,16 @@
 ---
-status: approved
+status: deprecated
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 adr: ADR-0006
 ---
 
 # ADR-0006: 行情与 K 线：Java Price Engine + Flink Kline + Redis + Push
+
+> **V2 状态：deprecated（2026-12-31）。** V2 将行情改为 Market Data 服务 + TDengine 时序 +
+> NATS 实时分发 + WebSocket Push Node；Kline 不再强制 Flink（聚合实现仍待确认）。Price
+> Engine、Last Price 来自成交、Redis 缓存、Push 服务等方向部分保留，但本 ADR 的 Flink/Redis/
+> Push 具体组合被 V2 取代，见 ADR-0010。
 
 ## Context
 

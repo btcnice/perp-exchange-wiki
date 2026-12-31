@@ -1,12 +1,15 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 评审意见 V1 · 修正路线
 
 > 来源：评审意见 V1 §六「建议的修正路线」。
+> **V2 更新**：V2 重构稿部分回应了 P0（Ledger 权威、复式 Ledger Entry、Position B、资金费
+> Engine 等），但 V2 自身仍待冻结；本路线保留为 P0 检查表，具体 V2 实施顺序见
+> [v2-implementation.md](v2-implementation.md)。
 > 评审的结论是：逻辑架构方向正确，但在补齐 P0 之前，不能据此判断能扛住
 > 1 亿用户 / 500 币对的高并发高可用。详细问题见
 > [../09-open-questions/review-p0.md](../09-open-questions/review-p0.md)。
@@ -47,3 +50,5 @@ updated: 2026-12-27
 ## 来源
 
 - 评审意见 V1：`contract_architecture_review_v1.md` §六、§五。
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §27–§30。

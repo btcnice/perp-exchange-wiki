@@ -1,14 +1,16 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 资金费率（Funding）
 
-> **重要：架构基线 V1.1 没有给出资金费率设计。** 源文档仅在 §19.4 第 8 条把
-> 「资金费率、结算周期、资金费率上下限和结算时点」列为未决；评审意见 V1 将其列为
-> **P0-6**。本页只记录缺口、必要设计项和验收要求，不编造公式或参数。
+> **V2 进展（2026-12-31 同步，待冻结）**：V2 §11.3 已给出 Funding Rate Engine 的架构分工：
+> 计算 Premium Index、预测资金费率、上下限 clamp、利率项和结算周期；生成
+> `FundingRateUpdated`（行情展示）与 `FundingSettlementDue`（账务执行）两类事件；历史写
+> TDengine；到点向 Ledger 发送 Funding Settlement Command。**公式、参数、周期、上下限和
+> 账务口径仍未最终确认**，本页保留缺口与验收要求，不编造公式或参数。
 
 ## 1. 目标
 
@@ -17,14 +19,22 @@ updated: 2026-12-27
 
 ## 2. 当前状态
 
-- 架构基线 V1.1：**未设计**；
-- 评审意见 V1：缺失资金费率引擎是 P0，永续合约没有资金费率结算就不完整；
-- 源文档 §19.4 未决项：资金费率、结算周期、资金费率上下限和结算时点；
-- 「必须在正式开发前确认」清单：未包含资金费率细节，但评审阶段 0 明确要求补。
+- V1.1：**未设计**；评审将其列为 P0-6；
+- V2 §11.3：已有 Funding Rate Engine 的分工：
+  - 采集/计算 Premium Index 或平台定义的溢价指标；
+  - 计算预测资金费率、上下限 clamp、利率项和结算周期；
+  - 生成 `FundingRateUpdated`（行情展示）与 `FundingSettlementDue`（账务执行）；
+  - 保存 funding rate history 到 TDengine；
+  - 结算到点后向 Ledger 发送 Funding Settlement Command；
+- V2 明确：资金费率展示事件可以走 NATS；资金费实际扣/收必须走可靠 Ledger Command/Event，
+  不允许只靠 NATS 广播完成；
+- V2 §15.4：Funding Engine 产生周期唯一 `fundingSettlementId`，Ledger 按用户/仓位分片 Apply；
+  每个周期每个用户/仓位必须幂等；
+- 仍未确认：公式、参数、结算周期/时点、上下限、预测费率、收取方向、会计科目等。
 
-## 3. 必须补的设计项（评审意见 V1 P0-6）
+## 3. 必须补的设计项（评审意见 V1 P0-6 + V2 §11.3）
 
-以下为评审要求补齐的内容，**尚无结论**：
+以下为需要确认的内容，**尚无最终结论**：
 
 - 溢价指数 / 基差计算；
 - 利率项、资金费率公式、上下限；
@@ -34,15 +44,21 @@ updated: 2026-12-27
 - 资金费率为正/负时的多空收付方向；
 - 资金费率结算与强平、风险快照、未实现盈亏的一致性；
 - 资金费率历史、异常跳变保护、极端行情下的上限/下限；
-- 资金费率结算的幂等键与重试、补偿。
+- 资金费率结算的幂等键与重试、补偿；
+- V2 中 `FundingRateUpdated` 与 `FundingSettlementDue` 的 schema、版本、NATS/TDengine/Ledger
+  分工；
+- 资金费结算的 positionId（Position B）与用户内顺序。
 
 ## 4. 与账本/风险的关系
 
-- 资金费必须进入复式记账；评审 P0-7 指出当前缺少资金费率池/平台会计科目；
+- 资金费必须进入 Ledger 复式账本；V2 已有 `Funding State`/Ledger Entry 模型，但完整科目表与
+  借贷方向仍待确认；
 - 资金费应计入权益口径/已实现盈亏的口径尚未定义（评审 §二.3）；
 - 资金费结算必须与强平、风险快照、未实现盈亏保持一致；
 - 资金费公式与参数必须版本化、可回放、可审计；
-- 资金费结算失败不能跳过用户连续水位（现有结算约束）。
+- 资金费结算失败不能跳过用户连续水位；
+- V2 资金费扣/收通过 Ledger Command 完成，NATS 只用于实时展示，不能替代账务；
+- V2 §15.4：`fundingSettlementId` 周期唯一，按用户/仓位幂等。
 
 ## 5. 不变量
 
@@ -70,10 +86,15 @@ updated: 2026-12-27
 - 资金费归属（用户之间、保险基金、平台账户）与会计科目；
 - 资金费在权益/保证金/PnL 中的口径；
 - 资金费结算的幂等键、批次、失败补偿；
-- 资金费历史保留与审计。
+- 资金费历史保留与审计；
+- `FundingRateUpdated` / `FundingSettlementDue` 的 schema 与投递路径；
+- TDengine funding history 的数据模型与保留；
+- 资金费在 Ledger/TDengine/NATS 之间的权威/展示边界。
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §10.1、§10.2、§11.3、§15.4、§20、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §19.4 第 8 条、§22.3、§29.3、§30.3。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-6、P0-7、§二、§六。

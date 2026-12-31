@@ -1,12 +1,14 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 合约规则配置中心（Symbol / Risk / Fee Config）
 
 > 本页整理架构基线 V1.1 的配置分层、字段、版本化和用户提供的 12 个币对规则。
+> V2 §26.3 增加新增币对时的 Market Data/TDengine 子表、Index/Mark 算法配置、NATS ACL 等步骤；
+> 配置版本化本身仍需单独确认（见 ADR-0007 的说明）。
 > 其中「用户提供的 12 个币对规则」不是正式最终配置，源文档明确多项仍需核实。
 
 ## 1. 配置分层（源文档建议）
@@ -98,7 +100,8 @@ status
 架构基线 §11.3：
 
 - 每次修改规则生成新版本；
-- OMS 订单保存 `symbolConfigVersion`、`riskConfigVersion`、`feeConfigVersion`；
+- OMS OrderIntent / Ledger Order 保存 `symbolConfigVersion`、`riskConfigVersion`、
+  `feeConfigVersion`；
 - 订单事件携带配置版本；
 - 成交事件保留对应版本；
 - 结算使用成交时对应费率/规则版本；
@@ -155,6 +158,8 @@ status
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §7.2、§10、§11、§26.3、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §11、§16、§19.1、§19.2、§19.4、§29.2、§30.3。
 - 评审意见 V1：`contract_architecture_review_v1.md` P1、§三、§四。

@@ -1,11 +1,16 @@
 ---
-status: approved
+status: deprecated
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 adr: ADR-0003
 ---
 
 # ADR-0003: 订单/撮合一致性：Transactional Outbox、symbol 路由与每币对 JRaft
+
+> **V2 状态：deprecated（2026-12-31）。** V2 中 OMS 只发 OrderIntent，由 Ledger 校验/冻结并
+> 产生 OrderReady；Matching 只消费 Ledger 已批准命令。每 symbol 一个 Matching Raft Group、
+> 事件可靠发布等方向保留，但本 ADR 的 OMS 本地冻结/Outbox 与 Settlement 设计由 V2 取代。
+> 见 ADR-0010、ADR-0011；Q8/Q9 的既有决定仍见 ADR-0008（与 V2 Topic 划分存在冲突待确认）。
 
 ## Context
 

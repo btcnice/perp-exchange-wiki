@@ -1,13 +1,15 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 测试与验收规范
 
-> 本页整理架构基线 V1.1 §20.2、§30.3、§30.4 与评审意见 V1 的测试/演练要求。
-> 测试不是「跑通一次」：关键链路必须有确定性回放、故障注入和对账。
+> **V2 架构（2026-12-31 同步，待冻结）**：V2 §27.4 给出了 Ledger/Matching/Settlement/
+> Liquidation/ADL/Market/TDengine/NATS/WS 的测试清单。V2 总体仍为 draft，未冻结前不能作为
+> 最终验收依据。本页整理 V1.1 §20.2、§30.3、§30.4、评审意见 V1 与 V2 §27.4 的测试/演练
+> 要求。测试不是「跑通一次」：关键链路必须有确定性回放、故障注入和对账。
 
 ## 1. 基本原则
 
@@ -18,6 +20,39 @@ updated: 2026-12-27
 - 所有 TPS/容量结论必须经端到端压测验证；
 - 测试要覆盖至少一次投递、重复、乱序、崩溃恢复；
 - 只有 `status: approved` 的文档才能作为开发依据（AGENTS）。
+
+## 1.1 V2 Ledger / 资金测试（V2 §27.4）
+
+- 并发下单抢同一余额，不能超额冻结；
+- 重复 OrderIntent 不重复冻结；
+- Ledger Apply 中途故障/Leader 切换恢复一致；
+- 部分成交、撤单竞争、手续费差额释放；
+- 同用户跨币对 Cross Pool 事件串行；
+- 资金费重复结算不重复扣款；
+- 账本平衡和账户余额复算；
+- Matching Trade 重发、Ledger Posting 重发；
+- Maker/Taker 一方成功另一方失败后收敛；
+- Trade 顺序、symbolSequence 和 userSequence gap；
+- Matching Outbox 崩溃恢复不丢成交；
+- Ledger Snapshot/WAL 恢复、MySQL Projection Checkpoint 连续推进；
+- Position B 多独立仓位、positionId 平仓/汇总/不隐式合并。
+
+## 1.2 V2 Liquidation/ADL 测试（V2 §27.4）
+
+- Mark 过期、跳变、来源不足；
+- 多币对同时触发同用户 Cross Case，不重复执行；
+- 旧 fencing epoch 指令拒绝；
+- 梯度减仓部分成交、零成交、滑点超限、风险率反升；
+- 保险基金不足、ADL 候选不足、排名复现。
+
+## 1.3 V2 Market/TDengine/NATS/WS 测试（V2 §27.4）
+
+- Trade 重复/乱序/迟到，Kline 不重复累加；
+- Index/Mark Kline 不生成伪成交量；
+- TDengine Writer 重启、恢复和 revision 修正；
+- Depth sequence gap 后重拉快照；
+- NATS 断线、慢消费者、Push Node 重启；
+- WebSocket 重连快照校准，私有事件 cursor 补偿。
 
 ## 2. OMS / 订单 / 资金
 
@@ -142,6 +177,8 @@ updated: 2026-12-27
 
 ## 11. 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §22、§25、§27、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §20.2、§30.3、§30.4、§30.5。
 - 评审意见 V1：`contract_architecture_review_v1.md` §三、§五、§六。

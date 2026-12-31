@@ -1,21 +1,24 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 错误码与拒绝原因（尚未定义）
 
-> **架构基线 V1.1 没有给出错误码表。** 现有 Wiki 草案也把「错误码表（含可重试/不可重试）」
-> 列为待定义；评审意见 V1 指出产品/API 功能缺口较多，但未提供具体错误码。本页只整理
-> 需要覆盖的错误类别与来源，**不编造数字错误码**。
+> **架构基线 V1.1 与 V2 都没有给出错误码表。** 现有 Wiki 草案也把「错误码表（含可重试/
+> 不可重试）」列为待定义；评审意见 V1 指出产品/API 功能缺口较多，但未提供具体错误码。
+> V2 增加了 Ledger OrderIntent/OrderReady、Trade Posting、Funding/Liquidation/ADL 命令等错误
+> 场景，但同样没有给出编码规范。本页只整理需要覆盖的错误类别与来源，**不编造数字错误码**。
 
 ## 1. 当前状态
 
 - 源文档在 `contract_order` 表中保留 `reject_reason` 字段，但没有定义原因枚举；
 - 源文档的订单状态、风险状态、行情健康状态有字符串示例/建议，但不是 API 错误码；
 - 现有合约事件 Schema 草案把「错误事件与拒绝原因码」列为待定；
-- 评审意见 V1 的「技术架构改进清单」要求定义错误码，但没有给出规范。
+- 评审意见 V1 的「技术架构改进清单」要求定义错误码，但没有给出规范；
+- V2 中 Ledger 会返回 OrderIntentRejected/OrderCancelRejected、Projector checkpoint 失败、
+  Funding/Liquidation/ADL/Insurance 命令拒绝等场景，错误码仍需统一设计。
 
 ## 2. 需要覆盖的错误类别（来自源文档校验步骤）
 
@@ -81,6 +84,8 @@ updated: 2026-12-27
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §5、§6、§7、§15、§17、§18、§24、§25。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §4.4、§12、§13.1、§14.1、§19.4、§23.2、§25.2、§30.2。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-9、P1、§三、§四。

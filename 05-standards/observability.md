@@ -1,12 +1,14 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 可观测性、监控与对账规范
 
-> 本页整理架构基线 V1.1 §18 的监控项与对账项，以及评审意见 V1 的可观测性要求。
+> **V2 架构（2026-12-31 同步，待冻结）**：新增 Ledger 指标、MySQL Projector 水位/重放、
+> TDengine 写入/查询、NATS 发布/慢消费者/断线、WebSocket 重连等监控。V2 §27 给出了指标
+> 清单。本页整理 V1.1 §18 与 V2 §27 的监控项，以及评审意见 V1 的可观测性要求。
 > 具体阈值、告警级别、看板/日志留存等仍待定。
 
 ## 1. 监控维度
@@ -55,7 +57,28 @@ updated: 2026-12-27
 - Trade 两边结算不一致持续时间；
 - Ledger 与余额对账差异。
 
-### 1.5 行情 / Push
+### 1.5 V2 Ledger / Projector
+
+- 每 Shard 命令 TPS、Apply P50/P95/P99；
+- Raft commit/apply lag、WAL fsync latency、snapshot duration/size；
+- 用户热点分布、单用户命令率、锁冲突/版本冲突；
+- Reservation 总量、异常负数、账本不平衡数量；
+- Ledger Outbox backlog、最老事件年龄；
+- MySQL Projector lag、sequence gap、重放量；
+- Projection Checkpoint 推进、epoch/fencing；
+- Ledger vs MySQL / Matching vs Ledger / Ledger vs Wallet 对账差异。
+
+### 1.6 V2 Market / TDengine / NATS / WS
+
+- 外部行情源延迟/新鲜度/异常率；
+- Index/Mark 计算延迟、版本推进、sourceHealth；
+- Trade 到 Last/Kline 延迟；
+- Kline watermark lag、迟到率、revision 次数；
+- TDengine 写入延迟、查询 P99、存储增长、replica health；
+- NATS publish/subscribe latency、slow consumer、dropped messages、reconnect；
+- WebSocket 在线连接数、订阅数、fan-out/s、带宽、P99 推送延迟、慢客户端比例。
+
+### 1.7 行情 / Push（V1.1 指标）
 
 - 外部源到 Index/Mark 延迟、价格更新频率；
 - Kline watermark lag、迟到率；
@@ -113,6 +136,8 @@ updated: 2026-12-27
 
 ## 7. 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §22.4、§27、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §11.3、§14.4、§18、§30.4。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-7、P0-10、P1、§四、§五。

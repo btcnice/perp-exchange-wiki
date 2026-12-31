@@ -1,22 +1,26 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 金融/会计视角缺口（评审意见 V1 §二）
 
 > 评审从金融专家视角列出的缺失项。部分已在 [review-p0.md](review-p0.md) 中列为 P0；
+> **V2 进展**：V2 Ledger Entry/复式账本、Position B、Funding Engine 架构、强平/ADL/保险基金
+> 走 Ledger 等部分回应；完整会计科目、舍入、资金费参数、清算参数等仍待拍板。
 > 本页保留完整视角，便于拍板。
 
 ## 1. 资金费率（P0）
 
-见 [funding.md](../01-domain/funding.md) 与评审 P0-6。当前架构基线没有设计。
+见 [funding.md](../01-domain/funding.md) 与评审 P0-6。V2 有 Funding Rate Engine 架构，
+但公式/周期/上下限/账务口径仍待确认。
 
 ## 2. 复式记账与平台会计（P0）
 
-见 [ledger.md](../01-domain/ledger.md) 与评审 P0-7。缺少平台对手方、手续费收入、保险基金、
-已实现盈亏、资金费率池、返佣、舍入残差等科目与全局试算平衡。
+见 [ledger.md](../01-domain/ledger.md) 与评审 P0-7。V2 引入 Ledger Entry/Account/debit-credit，
+但平台对手方、手续费收入、保险基金、已实现盈亏、资金费率池、返佣、舍入残差等完整科目与
+全局试算平衡仍待确认。
 
 ## 3. 保证金/权益口径
 
@@ -72,5 +76,7 @@ USDT 脱锚、链上转账风险、资金池风险；如果合约账户只记 US
 ## 来源
 
 - 评审意见 V1：`contract_architecture_review_v1.md` §二。
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §11、§14–§18、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §10、§19.3、§19.4、§22–§24。

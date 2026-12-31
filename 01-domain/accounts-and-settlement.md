@@ -1,292 +1,208 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
-# 账户、用户分片与结算（Accounts & Settlement）
+# 账户、仓位与用户结算（Accounts, Positions & Settlement）
 
-> 本页整理钱包/合约账户边界、账户与仓位模型、userId 分片、成交拆分和用户级本地事务。
-> 复式记账、全局资金守恒、舍入规则的缺口见 [ledger.md](ledger.md)；
-> 强平/ADL/保险基金见 [margin-and-liquidation.md](margin-and-liquidation.md)。
+> **V2 架构（2026-12-31 同步，待冻结）**：Ledger 是唯一交易状态权威；账户、订单、仓位、
+> Reservation、Ledger Entry、Funding State、Liquidation Case 属于同一用户 Ledger Group。
+> MySQL 是历史/查询投影，不再是资金权威。V1.1 的独立 Settlement Service 直写 MySQL 设计已
+> 被 V2 取代（ADR-0004 deprecated）。总体见 ADR-0010；Position B 见 ADR-0012。
 
 ## 1. 目标
 
-- 钱包余额由独立 Wallet Service 管理，Contract Service 只管理合约账户；
-- 同一用户的账户、仓位、全仓池、Reservation、Ledger、结算记录位于同一 DB 分片，用户内串行；
-- 不同用户可并行结算；买卖双方不使用跨用户分布式事务；
-- 以至少一次投递 + 业务幂等，最终收敛。
+- 同一用户的所有资金、订单、仓位、Reservation、Ledger Entry、风险输入在同一个 Ledger Group
+  内串行；
+- 不同用户可分布到不同 virtual user shard/Group 并行；
+- 交易双方不做跨用户强原子事务，采用 Maker/Taker Posting + Settlement Coordinator + 对账最终
+  收敛；
+- MySQL 只做历史/投影，不能写回 Ledger；
+- 钱包资产与合约账户分离：Wallet Service 管钱包，Ledger 管已划入合约账户的 USDT。
 
-## 2. 账户边界与钱包划转
+## 2. 账户与占用
 
-架构基线 §10.1：
+V2 §14.1：
 
-- 钱包余额由独立 Wallet Service 管理；
-- Contract Service 只维护合约账户的 `available_balance`、`frozen_balance`；
-- 不在合约账户表中重复维护 `wallet_balance`。
+- Ledger 管理用户已划入合约账户的 USDT；
+- 内部以账本账户表达：`wallet_available`、`order_margin_hold`、`order_fee_hold`、
+  `isolated_position_margin`、`cross_pool_balance`、`cross_order_im_hold` 等；
+- 平台账户可包括 `insurance/fee/revenue`，平台级保险基金可独立 Ledger/分片；
+- 对外可汇总展示 available/frozen，内部必须区分 reservation type，不能只靠两个数字掩盖冻结
+  用途。
 
-资金转入：
+钱包/合约账户边界与划转状态机仍保留 V1.1 的原则：钱包由独立 Wallet Service 管理，
+Ledger 只维护合约账户；但 V2 §29.2 第 10 条把「充值/提现/钱包划转是否由独立 Wallet Service
+提供、Ledger 如何确认外部转账」列为待确认项。
 
-1. Wallet Service 执行钱包侧扣款/划转；
-2. 发出带 `transferId` 的事件；
-3. Contract Service 幂等增加合约 `available_balance`。
+## 3. 用户主索引与分片
 
-资金转出：
-
-1. Contract Service 先把 available 转为 frozen，并创建转出请求/outbox；
-2. Wallet Service 执行划转；
-3. 成功后 Contract Service 结束冻结并标记成功；
-4. 失败后释放冻结回 available；
-5. 不能把一次 HTTP 请求成功直接视为跨服务划转完成。
-
-`transfer_record` 建议状态（源文档 §13.3）：
+V2 §14.5、§6.2：
 
 ```text
-INIT -> FROZEN -> PROCESSING -> SUCCESS
-                         \-> FAILED -> RELEASED
+userId -> hash(userId) -> virtualUserShard -> ledgerGroupId
 ```
 
-## 3. 合约账户与全仓池
+- Ledger 第一层路由/聚合主索引是 `userId`，不是 `symbol`；
+- 同一用户的 Account、Equity/Risk State、Order、Position、Reservation、Ledger Entry、Funding
+  State 和 Liquidation Case 必须属于同一 Ledger Group；
+- 订单业务定位为 `(userId, symbol, orderId)`；`orderId` 全局唯一时仍保留 userId/symbol 作为
+  校验与查询维度；
+- 仓位定位为 `(userId, symbol, positionSide, positionId)`；`symbol` 是订单/仓位的业务维度
+  和撮合路由维度，不是 Ledger 的用户状态分片主键；
+- Group 数量、virtual shard 数量、节点分布、迁移策略由压测确定（ADR-0011、V2 §29.1）；
+- 不把 1 亿用户映射为 1 亿 Ledger Group。
 
-### 3.1 合约账户（源文档字段）
+## 4. Position 模型 A/B：V2 采用 B
 
-`contract_account`：
+V2 §14.3、§29.1：**Position 多独立仓位模型（用户已确认 B）**，见 ADR-0012。
 
-- `user_id`、`margin_asset`；
-- `available_balance`、`frozen_balance`；
-- `version`；
-- 唯一键建议 `(user_id, margin_asset)`。
+- `(userId, symbol, positionSide)` 是仓位分组维度，不再是 Position 唯一键；
+- 每个独立仓位由 `positionId` 唯一标识，逻辑键
+  `(userId, symbol, positionSide, positionId)`；
+- 每个 positionId 独立维护：positionQty、entryPrice、marginMode、leverage、isolatedMargin、
+  realizedPnl、accruedFunding、accruedFee、positionVersion、lastTradeId、lastLedgerIndex、
+  liquidationState、reduceOnlyReservedQty；
+- 新开仓必须明确创建新 positionId 或显式追加到已有 positionId，不得在 Ledger 内隐式合并；
+- 平仓订单必须绑定目标 positionId，Ledger 按该仓位剩余可平数量做 reduce-only 校验；
+- 汇总数量/加权均价/总 UPnL/总 IM/MM 只用于展示和风险聚合，不替代各独立仓位账务明细，
+  汇总均价不得回写覆盖单仓 entryPrice；
+- Cross 下各 Position 独立记录数量与成本，风险使用用户级共享 Cross Pool；
+  Isolated 下每个 positionId 独立隔离保证金；
+- positionId 生命周期内唯一且不可复用；完全平仓后归档，后续新开仓创建新 ID；
+- 部分平仓后剩余数量仍是同一 positionId 的活动仓位，不得被隐式合并或覆盖。
 
-源文档说明：`available_balance + frozen_balance` 是合约账户账面余额口径，不等于全仓权益。
-权益还需要计入未实现盈亏等项目，并排除不属于 Cross Pool 的冻结用途。
+V2 §14.6：活动集合与历史集合必须区分。部分成交订单仍是活动订单；部分平仓仓位仍是同一
+positionId 的活动仓位；只有订单终态或仓位数量归零并完成结算后才移出活动集合。
 
-### 3.2 全仓池（Cross Margin Account）
+## 5. Cross Margin Pool
 
-`cross_margin_account` 按 `(user_id, margin_asset)` 一条共享池记录，源文档字段：
+V2 §14.4：
 
-- `cross_balance`；
-- `order_margin_used`；
-- `position_im_used`；
-- `version`。
+- Cross 是用户级共享池，不是每个 Position 各自拥有互不相关的保证金；
+- 所有 Cross 仓位、Cross 订单预留、费用和资金费必须由同一 userId Ledger 状态机保护；
+- V1 不默认 LONG/SHORT 完全抵消；Risk Tier 名义价值口径需配置明确；
+- 同一用户跨币对共享 Cross Pool，必须由同一 Ledger 分片/用户序列串行（V2 原则 #7）。
 
-源文档明确：这是全仓资金池的**业务汇总/占用视图**，必须与总账户及 Reservation/Ledger
-保持一致，**不允许它成为一份独立的第二权威账本**。
+## 6. 成交拆分与 Ledger Posting
 
-评审意见 V1 P1 进一步指出：`cross_balance` / `order_margin_used` / `position_im_used`
-若与 `contract_account` / `reservation` 同时维护，必须有强不变量和事务保证；能推导的字段
-尽量由 ledger 汇总或定期校验，避免变成第二份资金真相。
+V2 §5.2、§15：
 
-## 4. 仓位模型
+- Matching 输出不可变 Trade Fact（交易事实）；
+- Trade Fanout/Router 拆分 `tradeId:makerUserId`、`tradeId:takerUserId` 两个 Posting；
+- 每个 Ledger Shard 独立 Apply、幂等、可重试；
+- Settlement Coordinator 跟踪整体状态：
+  `PENDING → MAKER_DONE / TAKER_DONE → BOTH_DONE`；
+- 一方失败时重试失败方，不重复结算成功方；
+- 对账任务发现长期单边未完成 Trade；
+- 这不是跨用户强原子事务，而是两个用户本地状态机的最终一致。V2 §29.3 第 14 条仍询问是否
+  接受短暂一边完成、一边重试。
 
-架构基线 §10.3 的 Hedge Mode 唯一键：
+Posting 至少包含（V2 §15.2）：
 
-```text
-(user_id, symbol, position_side)
-```
+- tradeId、postingId、userId、symbol；
+- orderId、side、positionSide、positionAction；
+- fillPrice、fillQty、quoteQty；
+- maker/taker、feeRate、feeAmount、feeAsset；
+- matching group、raftTerm、raftIndex、symbolSequence；
+- orderVersion、reservationId、configVersion。
 
-`contract_position` 关键字段：
+Ledger 结算前校验：订单存在、用户匹配、累计成交量不超订单数量、tradeId 未处理、
+positionSide/action 合法、Reservation 余额充足、positionVersion 合法。部分成交按实际
+fillQty 结算，对应保证金预留转为持仓保证金/占用；未成交 leavesQty 的 reservation 继续
+存在；收到撮合撤单/IOC 终态后释放剩余 reservation（V2 §15.3）。
 
-- `user_id`、`symbol`、`position_side`（LONG / SHORT）、`margin_mode`（CROSS / ISOLATED）；
-- `position_qty`、`entry_price`、`isolated_margin`、`leverage`；
-- `realized_pnl`、`version`。
+## 7. 结算职责收敛到 Ledger
 
-源文档说明：
+V2 §15.1：V2 中 Settlement 不再是一个独立的 MySQL 仓位写服务，收敛为：
 
-- `isolated_margin` 只用于逐仓；
-- Cross 仓位不应把共享池拆成每个 Position 独立保证金余额；
-- `unrealized_pnl`、`liquidation_price` 可以作为缓存/派生数据，不是不可变成交事实；
-- 全仓共享池由 `cross_margin_account` 管理。
+- Trade Fanout / Router：Trade → 双方 Posting，路由到 Ledger Shard；
+- Ledger Trade Ingestor：Posting → Ledger Command；
+- Settlement Coordinator：跟踪双方完成、重试和对账；
+- MySQL Projector：消费 Ledger Settlement Event 写历史记录。
 
-评审意见 V1 P1 指出：当前唯一键是 `(user_id, symbol, position_side)`，但表中有
-`margin_mode`；需明确同一用户同一 symbol/side 能否同时存在 Cross 和 Isolated。若不允许，
-必须在业务规则和状态机里禁止切换冲突，而不是只靠唯一键。该点未决。
+这些模块可以部署在 Ledger 服务内部，但逻辑职责仍需分开。V2 §29.3 第 15 条建议 Ledger Apply
+是最终结算边界。
 
-## 5. 逐仓与全仓资金归属
+## 8. 用户内顺序与用户间并行
 
-架构基线 §10.5：
+V2 §6.4、原则 #7 与 ADR-0009 一致：
 
-- 逐仓：每个 Position 独立保证金；逐仓开仓时冻结/分配保证金到对应 Position；
-  亏损、资金费、追加保证金、部分平仓都影响该 Position 的 isolated margin；
-- 全仓：多币对仓位共享 Cross Pool；风险计算聚合 Cross 账户余额、Cross 未实现盈亏和
-  各仓位维持保证金；订单保证金仍需预占，避免多个并发订单重复使用同一可用资金；
-  不能把全仓 Position Margin 当成互相隔离的资金池。
+- 同一 userId 的所有写命令路由到同一 Ledger 分片，并按用户序列/分片日志顺序 Apply；
+- 不同用户可以分配到不同 Shard/Group 并行；
+- 同一 Group 内若状态机单线程 Apply，不同用户也可能共享 Group 的 Apply 瓶颈；分片数量和
+  批量策略需压测；
+- 单热点用户不能靠多线程并发写突破用户内顺序，需优化命令批处理/状态结构/读写路径，或
+  作为独立热点分片迁移；
+- 不额外引入跨币对全局 Sequencer/全局排序；用户内按进入 Ledger 用户序列的顺序串行
+  （ADR-0009）。V2 §29.1 第 5 条仍询问订单/成交/资金费/强平事件是否必须全部全局串行、
+  以及跨 Kafka Topic 的合流机制，属 V2 open 项。
 
-## 6. 成交拆分与用户结算
+**V2 解决 Q21**：OMS/订单结果/风控/强平不再直接写用户 MySQL；它们发送命令/事件，由 Ledger
+统一 Apply。MySQL 只由 Projector 写历史/投影。因此「谁写同一用户库」的单一写者问题在 V2
+设计中由 Ledger 承担；仍需确认 Ledger 的命令边界和投影只读。
 
-### 6.1 一笔 Trade 拆成两条用户结算事件
+## 9. 本地 Apply 与投影
 
-架构基线 §9.3：
+Ledger Apply 的原子性见 [ledger.md](ledger.md) 第 6 节；MySQL 投影与 checkpoint 见
+[data-architecture.md](../02-architecture/data-architecture.md) 与 ADR-0011。
 
-```text
-tradeId=T100
-  |
-  +-- settlementId=T100:USER_A
-  |
-  +-- settlementId=T100:USER_B
-```
+- MySQL 保存订单/成交/账本/仓位/资金费历史及活动对象只读投影；
+- 强一致读走 Ledger Query API 或带 `ledgerVersion` 的投影并判断追平；
+- 不能把 MySQL 投影当成恢复时唯一来源；
+- V2 §29.2 第 11 条仍询问订单状态查询需要强一致还是允许投影延迟，以及允许的最大延迟。
 
-幂等键建议：
+## 10. 失败恢复
 
-- `tradeId + userId + settlementType`；
-- 或全局唯一 `settlementEventId`。
+- Ledger Leader 切换：从 committed log/Snapshot 恢复，旧 Leader fencing；
+- Trade 只结算一方：Coordinator 重试另一方，对账告警；
+- MySQL 不可用：Ledger 继续按自身持久化机制运行，Projector backlog 增长，恢复后补投影；
+- OMS 已发送但未收到 Ledger 回复：按 requestId 查询 Ledger，不盲目重建订单；
+- 详见 [ledger-cluster.md](../02-architecture/ledger-cluster.md) 与 `06-runbooks/`。
 
-同一 Trade 的买卖双方各自事务独立，可能出现 User A DONE、User B PROCESSING/FAILED_RETRY；
-通过 Kafka 重试、DB 幂等和对账最终完成，不使用跨用户分布式事务。
+## 11. 不变量
 
-### 6.2 幂等键（源文档 §14.1）
+- Ledger 是唯一交易状态权威；MySQL/Redis/TDengine/NATS 不成为第二权威；
+- 同一用户所有资金相关状态同 Ledger Group，用户内串行、用户间并行；
+- 同一用户跨币对 Cross Pool 由同一 Ledger 状态机保护；
+- 每个 positionId 独立，不隐式合并/覆盖；
+- 订单/仓位活动集合与历史集合区分；
+- Trade 双方不做跨用户强原子事务，但必须可幂等重试、可对账收敛；
+- 不跳过失败/未完成事件推进用户连续水位；
+- MySQL 投影不回写 Ledger。
 
-| 场景 | 幂等键 |
-|---|---|
-| OMS 创建订单 | `userId + clientOrderId` |
-| Outbox 发布 | `eventId` |
-| 撮合接收订单 | `eventId + source topic/partition/offset` |
-| 撮合成交 | `tradeId` |
-| 用户结算 | `tradeId + userId + settlementType` |
-| 钱包划转 | `transferId` |
-| 资金流水 | `businessId + ledgerType` |
+## 12. 验收（V2 §27.4 摘录）
 
-源文档 §14.2：Kafka、Outbox 和消费者通常是至少一次投递；不要用「Kafka exactly once」
-替代业务幂等设计。
+- 并发下单抢同一余额，不能超额冻结；
+- 重复 OrderIntent 不重复冻结；
+- Ledger Apply 中途故障/Leader 切换恢复一致；
+- 部分成交、撤单竞争、手续费差额释放；
+- 同用户跨币对 Cross Pool 事件串行；
+- 资金费重复结算不重复扣款；
+- 账本平衡和账户余额复算；
+- Matching Trade 重发、Ledger Posting 重发；
+- Maker/Taker 一方成功另一方失败后收敛；
+- Trade 顺序、symbolSequence 和 userSequence gap；
+- 多独立仓位并行存在、按 positionId 平仓、部分平仓、强平 Case 绑定 positionId。
 
-### 6.3 用户内顺序
+## 13. 待决策
 
-架构基线 §9.4：
-
-- 按 userId 做 Kafka key 只能保证同一 Partition 中的消息顺序，不能自动解决多个撮合 Group
-  的跨币对全局顺序问题；
-- 币对内顺序使用 `symbolSequence`；
-- 用户结算顺序由用户级结算入口分配 `userSettlementSeq` 或由统一 fan-out 服务按约定顺序排队；
-- 不得把 `userSettlementSeq` 误认为撮合真实的跨币对全局时间顺序；
-- DB 账户行锁/版本号用于防止并发覆盖；
-- 风控计算使用一致的账户/仓位快照；
-- 不能跳过用户前一条未完成事件推进用户水位。
-
-**2026-12-27 用户决议 Q12**（[ADR-0009](../03-decisions/ADR-0009-user-settlement-order.md)）：
-按用户串行、用户间并行，**不额外引入跨币对全局 Sequencer/全局排序**。同一 userId 的所有
-币对资金事件进入同一 userId Partition/用户级队列，按进入用户结算入口的顺序串行执行；
-用户之间并行。V1 继续采用用户级串行队列 + DB 行锁/乐观版本 + 幂等保证正确性；热点用户
-吞吐后续通过实测优化，不要先拆散同一用户并发写共享账户（§9.4）。`userSettlementSeq` 不再
-作为必须的全局排序字段；如实现需要用于幂等/水位，可另行设计，但不得当作撮合跨币对全局
-时间顺序。
-
-评审 P0-5 的「跨币对全局排序」部分按上述决议关闭；其中「OMS、订单结果、风控、强平谁拥有
-同一用户库写权限」的问题（Q21）仍未决。
-
-## 7. 用户 DB 分片
-
-### 7.1 路由
-
-架构基线 §9.5 建议固定路由函数：
-
-```text
-shardId = hash(userId) % shardCount
-```
-
-如果未来需要扩容，建议采用逻辑虚拟分片/一致性路由表，不要直接修改取模数量后让用户
-无迁移地落到新库。
-
-每个用户的以下数据必须同分片：
-
-- `contract_account`；
-- `contract_position`；
-- `cross_margin_account`；
-- `margin_reservation`；
-- `account_ledger`；
-- `position_ledger`；
-- `trade_settlement_record`；
-- `user_order_counter`（如该表与订单资金事务在同一用户库）。
-
-### 7.2 逻辑虚拟分片（源文档建议）
-
-架构基线 §21.2 建议把用户数据路由到固定数量的逻辑虚拟分片，再把虚拟分片映射到物理
-MySQL 集群/库表；不要把 `hash(userId) % 当前物理库数量` 写死在业务代码里。示例：
-
-- 建立 1,024 或 2,048 个逻辑 user shard ID；
-- `virtualShard = hash(userId) % VIRTUAL_SHARD_COUNT`；
-- 维护 `virtual_shard_mapping(virtual_shard_id -> db_cluster/db/schema/table_group, epoch)`；
-- 物理扩容时迁移一部分虚拟分片，不改变用户逻辑 shard ID。
-
-这是建议方案，不是已确认的最终分片数或迁移方案；§19.4 第 14 条和「必须在正式开发前确认」
-第 11 条仍把分片数量、路由表、连接池预算和扩容迁移列为未决。
-
-## 8. 用户级结算本地事务
-
-架构基线 §14.3 示意：
-
-```text
-BEGIN
-  1. INSERT trade_settlement_record（唯一键防重）
-  2. 锁定 contract_account
-  3. 锁定对应 contract_position
-  4. 锁定 cross_margin_account（如 Cross）
-  5. 按成交事件逐笔计算仓位变化、已实现盈亏、手续费
-  6. 更新账户 available/frozen
-  7. 更新 Position
-  8. 写 account_ledger
-  9. 写 position_ledger
- 10. 写 settlement outbox
- 11. 推进用户业务连续水位（若该事务负责该水位）
-COMMIT
-```
-
-注意：
-
-- 一笔 Trade 对用户 A、B 是两次独立事务；
-- 同一用户的多条事件可在一个用户批次内逐笔计算、最后批量写入部分汇总状态，但每笔成交的
-  Ledger、Position Ledger、SettlementRecord 和审计事实必须保留；
-- 不允许跳过失败事件推进用户连续水位；
-- 批处理必须维持用户内正确顺序；
-- 更新账户/Position 必须使用行锁或版本控制，不能仅依赖 Kafka Partition 分配。
-
-## 9. 失败恢复
-
-- Settlement 崩溃：DB 事务提交前崩溃，事务回滚，Kafka 重试；DB 事务提交后、Offset 提交前
-  崩溃，Kafka 重投，唯一幂等记录识别已结算；不能只在 JVM 内存中保存结算完成状态；
-- 买卖双方一边成功、一边失败：通过重试、幂等和对账最终收敛；
-- 更完整恢复步骤见
-  [`../06-runbooks/settlement-crash-recovery.md`](../06-runbooks/settlement-crash-recovery.md)。
-
-## 10. 不变量
-
-- 合约账户只维护 `available_balance`、`frozen_balance`，不重复维护钱包余额；
-- 全仓池是汇总/占用视图，不得成为第二资金权威；
-- 同一用户串行、不同用户并行；
-- 同一用户账户、仓位、全仓池、Reservation、Ledger、SettlementRecord 同分片；
-- 不使用跨用户分布式事务；
-- 幂等键唯一，重试不重复扣款/结算；
-- 不跳过失败事件推进用户连续水位；
-- 余额变更、Reservation、流水和 Outbox 在同一 MySQL 本地事务中完成。
-
-## 11. 验收（源文档测试清单摘录）
-
-- 同一 Trade 重复消费；
-- 同用户多币对同时成交；
-- 买卖双方一边成功、一边失败；
-- DB 提交后 Kafka Offset 提交前宕机；
-- 用户批次中间一条失败，不能跳过推进水位；
-- 全仓多个仓位共享保证金；
-- 逐仓追加保证金和部分平仓；
-- 开仓、平仓、反手、部分成交；
-- 资金费、手续费、已实现盈亏；
-- Account Ledger 与余额对账；
-- 同一 userId 跨 500 币对的事件顺序与 Cross Pool 竞争；
-- 一个用户热点成交、多个用户高并发、DB shard 热点和连接池耗尽。
-
-完整清单见 [`../05-standards/testing-and-acceptance.md`](../05-standards/testing-and-acceptance.md)。
-
-## 12. 待决策
-
-- 用户级串行队列的实现与热点用户处理（顺序边界已由 ADR-0009 决议）；
-- OMS、订单结果、结算、风控、强平对同一用户库的写权限与单一写者方案；
-- 同一用户同一 symbol/side 是否允许 Cross 与 Isolated 并存；
-- 逻辑虚拟分片数量、物理映射、迁移方案；
-- 复式记账、手续费/资金费/保险基金/返佣的账务处理；
-- 舍入规则与残差账户；
-- 用户 200 笔计数、幂等状态、Outbox 的清理与保留窗口。
+- V2 是否冻结（Q33）；
+- Ledger Group 数量/virtual shard 数量（ADR-0011、V2 §29.1）；
+- 同一用户订单/成交/资金费/强平是否必须全部全局串行、跨 Topic 合流（V2 §29.1 第 5 条）；
+- 订单冻结模型：每订单独立保证金+手续费预留，还是 Cross Pool 统一预占（V2 §29.2 第 7 条）；
+- 平仓数量锁、多个 reduce-only 并存（V2 §29.2 第 8 条）；
+- 手续费预留按 Taker 最大费率还是费率区间（V2 §29.2 第 9 条）；
+- 钱包划转与 Ledger 确认（V2 §29.2 第 10 条）；
+- 订单查询强一致/投影延迟（V2 §29.2 第 11 条）；
+- Trade 双边最终一致是否可接受（V2 §29.3 第 14 条）；
+- 复式记账科目、舍入、强平/ADL/保险基金账务（Q13/Q14/Q15）。
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §5、§6.2、§6.4、§6.6、§14、§15、§25、§29。
+- 评审意见 V1：`contract_architecture_review_v1.md` P0-5、P0-7、P0-8、P1。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
-  §9、§10.1–§10.5、§13.3、§14、§15.4、§18.5、§21.2、§29.1、§30.3。
-- 评审意见 V1：`contract_architecture_review_v1.md` P0-5、P0-7、P0-8、P1、§四。
-- 用户决议：2026-12-27（Q12，ADR-0009：用户串行、用户间并行，不额外引入全局排序）。
+  §9、§10、§14（历史背景）。

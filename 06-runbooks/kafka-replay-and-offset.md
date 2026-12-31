@@ -1,12 +1,14 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
-# Runbook: Kafka 重放与 Offset 对齐
+# Runbook: Kafka 重放与 Offset 对齐（V2）
 
-> 本页按 `templates/runbook.md` 编写。源文档只给出原则，未给出具体命令和阈值。
+> 本页按 `templates/runbook.md` 编写。V2 中 Kafka 是业务事件总线；Offset、Matching Raft
+> 水位、Ledger Raft/Event Sequence、MySQL Projection Checkpoint 是不同命名空间，不能互相
+> 赋值。源文档只给出原则，具体命令和阈值待补。
 
 ## 症状
 
@@ -14,7 +16,10 @@ updated: 2026-12-27
 - Consumer 重启后重放、重复消费；
 - Offset 回退、Rebalance 频繁；
 - Business Apply Offset 与 Kafka Offset 不一致；
-- 撮合/结算出现重复处理或陈旧事件覆盖。
+- Ledger Raft/Event Sequence、UserSequence、MySQL Projection Checkpoint 与 Kafka Offset
+  不一致；
+- 撮合/结算出现重复处理或陈旧事件覆盖；
+- Projector 重放/sequence gap。
 
 ## 影响
 
@@ -26,7 +31,8 @@ updated: 2026-12-27
 ## 止血
 
 1. 停止自动提交/自动重置（Consumer 关闭自动提交是源文档要求）；
-2. 确认当前 Consumer 的 offset 与状态机的 Business Apply Offset / DB 事务位置；
+2. 确认当前 Consumer 的 offset 与状态机 Business Apply Offset / Ledger 位点 / MySQL 事务/
+   Projection Checkpoint 的关系；
 3. 若出现重复成交/重复结算风险，先暂停相关下游发布与消费；
 4. 不要直接重置 offset 到未知位置；先确认幂等状态与业务水位；
 5. 确认 Rebalance 期间旧 Consumer 的在途任务，使用 DB 幂等/锁/fencing。
@@ -42,7 +48,9 @@ updated: 2026-12-27
 ## 恢复步骤
 
 1. 撮合 Consumer：只在对应 Raft 命令已 Apply 且 Business Apply 连续水位推进后提交 offset；
-2. Settlement Consumer：只在 DB 本地事务提交后提交 offset；
+2. Ledger Consumer：只在 Ledger Apply 成功且连续后提交 Kafka Offset；
+3. MySQL Projector：MySQL 业务数据+幂等记录事务提交后，才向 Ledger 提交
+   `AdvanceMysqlProjectionCheckpoint`；不能先推进 Ledger checkpoint 再写 MySQL；
 3. 使用 Kafka 重放/重启消费，让至少一次投递重新处理；
 4. 通过 eventId、source topic/partition/offset、tradeId、用户结算幂等键防重；
 5. 用户连续水位不跨过失败/未完成事件；
@@ -67,6 +75,8 @@ updated: 2026-12-27
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §3.4、§6.3、§19、§22、§25、§27.4。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §5.1、§5.5、§7、§15.2、§15.4、§21.4、§27.5、§30.2。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-1、P0-2、P0-3、P1、§五。

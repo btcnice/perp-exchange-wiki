@@ -1,13 +1,15 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 目标规模、容量口径与 SLO
 
 > 本页只记录目标、口径和待定项。**源文档明确说明：当前只有逻辑架构，不能称为已验证的
 > 高并发高可用系统；SLO 数字、RTO/RPO、容量结论均需压测和演练后才能定稿。**
+> **V2 更新（2026-12-31）**：V2 新增 Ledger Group、TDengine、NATS、MySQL Projector 的容量
+> 变量；1 亿注册用户/500 币对仍是目标容量，不是已验证性能（V2 §29.6、§30）。
 
 ## 1. 规模口径必须先统一
 
@@ -105,6 +107,8 @@ updated: 2026-12-27
 
 ## 6. 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §26–§27、§29.6、§30。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §1.2、§17.2、§18、§21.1、§21.4、§21.5、§29.4、§30.4、「最终架构基线」。
 - 评审意见 V1：`contract_architecture_review_v1.md` §0、§五、§六。

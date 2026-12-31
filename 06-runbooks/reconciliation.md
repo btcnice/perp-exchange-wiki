@@ -1,13 +1,14 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
-# Runbook: 资金对账与差异处理
+# Runbook: 资金对账与差异处理（V2）
 
-> 本页按 `templates/runbook.md` 编写。源文档只给出对账项与原则，未给出阈值、
-> 差错补偿政策和停写范围。
+> 本页按 `templates/runbook.md` 编写。V2 中 Ledger 是资金/仓位权威，MySQL 是历史/投影；
+> 对账至少包括 Ledger 内部、Ledger vs MySQL Projection、Matching vs Ledger、Ledger vs
+> Wallet。源文档只给出对账项与原则，未给出阈值、差错补偿政策和停写范围。
 
 ## 症状
 
@@ -36,7 +37,10 @@ updated: 2026-12-27
 
 ## 根因定位
 
-- 逐项核对源文档 §18.5 的六类对账；
+- V2 §22.4 四类对账：Ledger 内部账务平衡；Ledger vs MySQL Projection；Matching vs Ledger；
+  Ledger vs Wallet；
+- 逐项核对 V1.1 §18.5 的六类对账（余额/Ledger、Reservation、Position、Trade/Settlement、
+  OMS 订单计数、Cross Pool）；
 - 检查幂等键/唯一键是否缺失或冲突；
 - 检查账户/仓位/Ledger/Outbox 是否同事务；
 - 检查 Trade Fan-out、买卖双方事务、用户水位/失败阻塞；
@@ -72,6 +76,8 @@ updated: 2026-12-27
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §3.4、§6.3、§14、§15、§18、§22.4、§25、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §13.3、§14.3、§18.5、§22、§23、§24、§29.4、§30.3。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-7、P0-8、P0-9、P1、§五。

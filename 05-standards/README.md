@@ -1,10 +1,13 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 05 · 工程规范
+
+> **V2 架构（2026-12-31 同步，待冻结）**：Ledger/Matching 确定性、MySQL Projector、TDengine、
+> NATS、WebSocket 的测试与可观测性要求已并入本目录。
 
 ## 文档索引
 
@@ -31,6 +34,8 @@ updated: 2026-12-27
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §6、§10、§14、§22、§25、§27、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §6.4、§12.1、§18、§20.2、§26.3、§30.3、§30.4。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-8、P0-10、P1、§四、§五。

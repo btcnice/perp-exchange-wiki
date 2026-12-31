@@ -1,13 +1,16 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # 保证金、标记价与强平（Margin, Liquidation, ADL）
 
-> 本页整理架构基线 V1.1 的保证金公式、风险档位、强平状态机、保险基金与 ADL。
-> 风控服务与风险快照见 [risk.md](risk.md)；资金费率尚未设计，见 [funding.md](funding.md)。
+> **V2 架构（2026-12-31 同步，待冻结）**：Liquidation Engine 只计算并发送指令，最终仓位与
+> 资金变化必须由 Ledger Apply；Matching 只产生成交事实；强平订单也必须先经 Ledger 校验。
+> Position 采用多独立仓位（positionId，ADR-0012）；逐仓 Case 绑定单个 positionId，全仓 Case
+> 覆盖用户全部 Cross 仓位。保险基金是独立平台级账本，通过幂等跨域转账协调。
+> 风控服务与风险快照见 [risk.md](risk.md)；资金费率见 [funding.md](funding.md)。
 > 源文档明确：文中示例风险档位「未确认，禁止直接生产使用」。
 
 ## 1. 目标
@@ -126,9 +129,14 @@ CrossRiskRatio = CrossMM / CrossEquity
 
 - 逐仓爆仓只针对一个 Position，使用该 Position 自己的 Isolated Margin，不得动用其他
   仓位保证金；
+- **V2 §17.2**：逐仓 Case 必须绑定一个明确的 `positionId`
+  `(userId, symbol, positionSide, positionId)`，只处理该独立 Position；
 - 全仓爆仓是用户级事件，涉及该用户所有 Cross 仓位和共享 Cross Margin Pool；
 - 同一用户全仓 Liquidation Case 必须串行执行，不能让 BTC、ETH 两个 Worker 同时消费
-  同一个 Cross Pool 并分别发起减仓。
+  同一个 Cross Pool 并分别发起减仓；
+- **V2 §17.1**：所有最终仓位和资金变化由 Ledger Apply；Liquidation Engine 只计算计划、发指令；
+- 强平指令必须经过 Ledger 的 positionVersion、markPriceVersion、riskConfigVersion 和 Case
+  fencing 校验，再进入 Matching。
 
 ### 7.2 Liquidation Case 状态
 
@@ -231,7 +239,8 @@ clientOrderId = liquidationCaseId + sequenceNo
   增加风险的活动订单；等待撤单确认；刷新所有 Cross 仓位；
 - Worker 使用租约 + 单调递增 fencing epoch；
 - 每个下游强平指令携带 `caseId`、`sequenceNo`、`epoch` 和 `positionVersion`；
-  OMS/账户侧拒绝旧 epoch 或过期版本的指令。
+  **V2 中由 Ledger 拒绝旧 epoch 或过期版本的指令**，并由 Ledger 记录 Case 锁/fencing；
+- 全仓 Case 覆盖该用户全部 Cross 仓位，所有仓位级命令携带 positionId。
 
 ## 8. 保险基金
 
@@ -250,6 +259,11 @@ ResidualLoss = UncoveredLoss - InsuranceCovered
 规则统一定义，以上为概念表达。保险基金扣减必须写入独立账本；若仍有 ResidualLoss，按平台
 公开规则触发 ADL 或其他风险处置流程。
 
+V2 §17.6、§18.1：保险基金是平台级权威账本，独立于用户合约账户；建议独立 Insurance Fund
+Ledger/单独分片，不要让普通用户 Ledger 分片直接竞争写同一个全局保险基金余额；扣减命令携带
+`liquidationCaseId`、`lossId`、`amount`、`currency`、`insuranceVersion`；余额不足返回不足量，
+不得静默透支；与用户 Ledger 的资金补偿通过带 `transferId` 的幂等跨 Ledger 事件完成。
+
 ### 8.2 主要表
 
 - `insurance_fund_account`：fund_id、asset、balance、version；
@@ -267,10 +281,14 @@ ResidualLoss = UncoveredLoss - InsuranceCovered
 
 ### 9.1 候选与排名
 
-§24.3：
+§24.3、V2 §18.2：
 
 - 候选仓位通常应满足：方向与待处置破产仓位相反、盈利、满足平台资格规则、
   未被其他清算/ADL 锁定、仍有可减仓数量；
+- V2 中候选以独立仓位（positionId）为单位；执行前再次校验 positionVersion、方向、数量、
+  锁状态和 Mark Price 版本；
+- ADL 只发专用指令，实际减仓和资金变更仍走 Ledger + Matching + Trade Settlement；
+- 候选人不足时，Case 进入 `RESIDUAL_LOSS_UNCOVERED` 或人工处置状态，不能伪装成功；
 - 排名公式由平台规则确定。示例：
 
 ```text
@@ -296,9 +314,27 @@ ADLScore = PnLRatio * LeverageFactor
 ADL Engine 只发专用指令和跟踪结果，不直接更新账户或仓位；候选人不足时必须进入明确的
 未覆盖损失处理状态，不能伪装成成功。
 
-## 10. 评审指出的 P0 缺口
+## 10. 评审指出的 P0 缺口（V2 进展）
 
-评审意见 V1 P0-9 指出，状态机虽细，但还缺：
+V2 §16–§18 对 P0-9 的回应：
+
+- Ledger 作为唯一权威，Liquidation/ADL 指令必须经 Ledger 校验和 Apply；
+- 逐仓 Case 绑定 positionId；全仓 Case 是用户级、覆盖全部 Cross 仓位，并由 Ledger 加锁/
+  fencing；
+- 保险基金独立平台账本，通过幂等跨域 transferId 与用户 Ledger 协调；
+- ADL 以独立仓位为候选，最终减仓仍走 Ledger/Matching/Trade；
+- 提供了更完整的风险状态、强平流程、破产价格/保险/ADL 概念。
+
+仍缺/未决（V2 §29.5 与 §29.1）：
+
+- 破产价格、保险基金、ADL 的精确账务口径、排名公式和社会化损失政策；
+- 强平 IOC 的专用撮合优先级、价格保护、最大滑点、订单 TTL；
+- Mark Price 不健康时暂停自动强平还是使用备用源/保护价格；
+- 全仓 Case 是否锁定全部 Cross 仓位（建议是，未最终拍板）；
+- 保险基金/Ledger 跨分片转账的最终一致性与对账协议；
+- 强平/ADL 参数与正式 Risk Tier。
+
+评审意见 V1 P0-9 仍指出，状态机虽细，但还缺：
 
 - 全仓 Case 跨多个 symbol 的撮合 Group，如何统一锁、撤单、减仓、结算和 fencing；
 - ADL 候选人在不同用户 shard，如何生成全局排名、并发执行、避免同一仓位被重复 ADL；
@@ -318,11 +354,12 @@ ADL Engine 只发专用指令和跟踪结果，不直接更新账户或仓位；
 
 ## 11. 不变量
 
-- 逐仓不得动用其他仓位保证金；
-- 同一用户全仓 Case 串行执行；
-- 强平订单走正常撮合和结算可靠链路，不绕过撮合；
-- 强平指令携带 fencing epoch / positionVersion，旧指令被拒绝；
-- 保险基金/ADL 的每一笔资金流都有独立账本凭证；
+- Ledger 是唯一交易状态权威；Liquidation Engine 只发指令；
+- 逐仓 Case 绑定单个 positionId，不得动用其他仓位保证金；
+- 同一用户全仓 Case 串行执行，覆盖全部 Cross 仓位；
+- 强平订单走 Ledger 校验 → Matching → Ledger Apply 的可靠链路，不绕过撮合；
+- 强平指令携带 fencing epoch / positionVersion，旧指令被 Ledger 拒绝；
+- 保险基金/ADL 的每一笔资金流都有独立账本凭证，跨域转账带 transferId；
 - 风险率、强平价格、保险基金扣减、ADL 排名可复现、可审计；
 - 权益按账本口径计算，不重复扣减；
 - 强平不能使账户出现未经会计处理的负余额。
@@ -340,18 +377,24 @@ ADL Engine 只发专用指令和跟踪结果，不直接更新账户或仓位；
 
 ## 13. 待决策
 
+- V2 §29.5：全仓 Case 是否锁定全部 Cross 仓位、强平 IOC 优先级/价格保护/最大滑点/TTL、
+  破产价格/保险基金/ADL 精确账务口径与排名公式、社会化损失政策、Mark 不健康时是否暂停自动
+  强平；
 - 正式 Risk Tier、最大持仓量、合同乘数；
 - 强平触发/恢复阈值、最大减仓比例、最大滑点、强平订单 TTL；
 - 强平价格/破产价格/ADL 执行价格、清算费率；
 - 保险基金规则与穿仓剩余损失政策；
 - ADL 公式、候选资格与执行规则；
 - 多空对冲/组合保证金规则；
-- 资金来源/归属与复式记账科目；
+- 资金来源/归属、复式记账科目与舍入规则；
 - Mark Price 到风险快照的 SLA；
 - 权益完整口径（费用、资金费、冻结用途、未成交订单预占）。
 
 ## 来源
 
+- V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
+  §14.3、§16、§17、§18、§29.1、§29.5。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §10.5–§10.7、§19.1、§19.3、§19.4、§22、§23、§24、§29.3、§30.3、§30.5。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-9、P1、§二、§四、§五。
+- 用户确认：V2 Position B（ADR-0012）、V2 保留 Hedge/Cross/Isolated（ADR-0013）。
