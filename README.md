@@ -28,6 +28,17 @@
 
 ## 源文档整理
 
+### 2026-12-31：Q8/Q9/Q10/Q11/Q12/Q30/Q31/Q32 决议同步
+
+- 源文档：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+- 目标规模改为 **256 个币对**；256 个 Partition，一币对一分区（ADR-0014）。
+- OMS→Ledger 统一 `ledger.user-command`；Ledger→Matching 统一 `ledger.matching-command`；
+  Matching Gateway；`userSequence` 由 Ledger Apply 生成；Matching eventId/Outbox 原则见
+  ADR-0014 至 ADR-0017。
+- Q30 建议统一 `matching.execution-event`，仍为建议方案（ADR-0018 draft）。
+- 多 OMS 入口排序、Gateway ACK/fencing、Outbox 路线 A/B、跨 Topic 业务屏障、Q30 最终 Topic
+  决议等仍是开放项。
+
 ### 2026-12-31：同步 V2 架构重构稿
 
 - V2 源文档：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
@@ -63,8 +74,9 @@
 
 **状态说明**：V2 源文档自身标注「待业务决策冻结」，因此 V2 总体 ADR-0010 为 `draft`，
 V2 相关文档不能直接作为开发依据；V2 已明确确认的子项（Ledger Multi-Raft、Projection
-Checkpoint、Position B、保留的交易模型）见 ADR-0011/0012/0013。评审意见 V1 的 P0 在 V2 中
-部分被回应、部分仍待拍板；V2 未冻结前不能把当前架构当作可上线/可压测通过的实现基线。
+Checkpoint、Position B、保留的交易模型）见 ADR-0011/0012/0013；2026-12-31 决议见
+ADR-0014 至 ADR-0018（ADR-0018 仍 draft）。评审意见 V1 的 P0 在 V2 中部分被回应、部分仍待
+拍板；V2 未冻结前不能把当前架构当作可上线/可压测通过的实现基线。
 
 ## 文档状态
 
@@ -79,11 +91,14 @@ Checkpoint、Position B、保留的交易模型）见 ADR-0011/0012/0013。评�
 - 2026-12-27：整理架构基线 V1.1 与评审意见 V1；新增/更新 Charter、领域、架构、ADR、
   契约、规范、Runbook、路线图与开放问题文档。
 - 2026-12-27：用户决议 Q8/Q9/Q12：下单/撤单合并命令流、订单入口 256 分区、用户结算按
-  用户串行/用户间并行，固化到 ADR-0008/ADR-0009；Q10/Q11 等仍待拍板。
+  用户串行/用户间并行，固化到 ADR-0008/ADR-0009；其中 ADR-0008 已由 ADR-0014 取代。
 - 2026-12-31：同步 V2 架构重构稿（Ledger 权威、MySQL 历史投影、TDengine、NATS、
   Position B）；旧 ADR-0002/0003/0004/0006 标 deprecated；V2 总体待冻结。
-- 下一步：先拍板 V2 §29 的开放项与 V2 冻结（Q33），并解决 V2 Topic 划分与 Q8/Q31/Q32 的
-  冲突；冻结后再更新 approved 文档并进入开发。
+- 2026-12-31：同步 Q8/Q9/Q10/Q11/Q12/Q30/Q31/Q32 决议：目标 256 币对、256 分区一币对一分区、
+  `ledger.user-command`、`ledger.matching-command`、Matching Gateway、userSequence 由 Ledger
+  生成；Q30 `matching.execution-event` 仍为建议（ADR-0018 draft）。
+- 下一步：拍板 Q30 最终 Topic、Gateway ACK/fencing、Outbox 路线 A/B、跨 Topic 业务屏障，
+  并冻结 V2（Q33）；冻结后再更新 approved 文档并进入开发。
 
 ## 开发流程（摘要）
 

@@ -90,7 +90,8 @@ V2 §14.4：
 V2 §5.2、§15：
 
 - Matching 输出不可变 Trade Fact（交易事实）；
-- Trade Fanout/Router 拆分 `tradeId:makerUserId`、`tradeId:takerUserId` 两个 Posting；
+- Trade Fanout/Router 消费 `matching.execution-event`（Q30 建议，ADR-0018 draft）中的
+  Trade/OrderLifecycle，拆分 `tradeId:makerUserId`、`tradeId:takerUserId` 两个 Posting；
 - 每个 Ledger Shard 独立 Apply、幂等、可重试；
 - Settlement Coordinator 跟踪整体状态：
   `PENDING → MAKER_DONE / TAKER_DONE → BOTH_DONE`；
@@ -127,17 +128,19 @@ V2 §15.1：V2 中 Settlement 不再是一个独立的 MySQL 仓位写服务，�
 
 ## 8. 用户内顺序与用户间并行
 
-V2 §6.4、原则 #7 与 ADR-0009 一致：
+V2 §6.4、原则 #7、ADR-0009 与 ADR-0017 一致：
 
 - 同一 userId 的所有写命令路由到同一 Ledger 分片，并按用户序列/分片日志顺序 Apply；
 - 不同用户可以分配到不同 Shard/Group 并行；
+- `userSequence` 只由 Ledger StateMachine 在 Apply 时生成（ADR-0017）；OMS/Matching/MySQL
+  Projector 不得各自生成或比较；
 - 同一 Group 内若状态机单线程 Apply，不同用户也可能共享 Group 的 Apply 瓶颈；分片数量和
   批量策略需压测；
 - 单热点用户不能靠多线程并发写突破用户内顺序，需优化命令批处理/状态结构/读写路径，或
   作为独立热点分片迁移；
-- 不额外引入跨币对全局 Sequencer/全局排序；用户内按进入 Ledger 用户序列的顺序串行
-  （ADR-0009）。V2 §29.1 第 5 条仍询问订单/成交/资金费/强平事件是否必须全部全局串行、
-  以及跨 Kafka Topic 的合流机制，属 V2 open 项。
+- 不额外引入跨币对全局 Sequencer/全局排序；用户内按 Ledger Apply 顺序串行；
+- 不同 Kafka Topic 的事件不能仅凭 Offset 推导全局业务先后；资金费/强平/成交等跨 Topic 的
+  业务优先级、屏障/cutoff 规则仍需逐项定义（Q12 剩余）。
 
 **V2 解决 Q21**：OMS/订单结果/风控/强平不再直接写用户 MySQL；它们发送命令/事件，由 Ledger
 统一 Apply。MySQL 只由 Projector 写历史/投影。因此「谁写同一用户库」的单一写者问题在 V2
@@ -175,7 +178,7 @@ Ledger Apply 的原子性见 [ledger.md](ledger.md) 第 6 节；MySQL 投影与 
 ## 12. 验收（V2 §27.4 摘录）
 
 - 并发下单抢同一余额，不能超额冻结；
-- 重复 OrderIntent 不重复冻结；
+- 重复 `ledger.user-command` 不重复冻结；
 - Ledger Apply 中途故障/Leader 切换恢复一致；
 - 部分成交、撤单竞争、手续费差额释放；
 - 同用户跨币对 Cross Pool 事件串行；
@@ -201,6 +204,8 @@ Ledger Apply 的原子性见 [ledger.md](ledger.md) 第 6 节；MySQL 投影与 
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§10、§12、§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §5、§6.2、§6.4、§6.6、§14、§15、§25、§29。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-5、P0-7、P0-8、P1。

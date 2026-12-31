@@ -37,11 +37,11 @@ updated: 2026-12-31
 | Q5 | 订单类型、STP、改单 | 撮合 | 部分：V1/V2 支持 LIMIT/MARKET 与 TIF；STP/改单待定 | [product-gaps.md](product-gaps.md) |
 | Q6 | 技术栈与部署形态 | 架构/迁移 | 部分：V2 新增 Ledger/TDengine/NATS 方向；部署/容量待定 | [v2-open-items.md](v2-open-items.md) |
 | Q7 | SLO 具体数字（延迟/可用性/RTO/RPO） | 容量与验收 | open | [capacity-and-slo.md](../00-charter/capacity-and-slo.md) |
-| Q8 | 下单/撤单是否合并同一命令流 | 同币对顺序 | resolved：合并（ADR-0008）；但 V2 Topic 划分冲突见 Q31 | [conflicts.md](conflicts.md) |
-| Q9 | Kafka Partition 数与 500 币对 | 顺序/容量 | resolved：256 分区（ADR-0008）；V2 Topic 划分与映射需再确认 | [conflicts.md](conflicts.md) |
-| Q10 | Matching Consumer 与 Raft Leader 关系 | 正确性/重复 | V2 采用 Matching Gateway（方案 B）；待 V2 冻结确认 | [conflicts.md](conflicts.md) |
-| Q11 | 撮合事件 Outbox 与 Raft 原子恢复 | 不丢不重 | 部分：V2 要求 durable outbox；具体原子恢复仍待设计 | [conflicts.md](conflicts.md) |
-| Q12 | 用户跨币对结算全局排序 | 全仓资金正确性 | resolved：用户串行、用户间并行（ADR-0009）；V2 用户全局串行待确认 | [conflicts.md](conflicts.md) |
+| Q8 | 下单/撤单是否合并同一命令流 | 同币对顺序 | resolved 方向：统一 `ledger.user-command`（ADR-0014）；多 OMS 入口排序协议 open | [conflicts.md](conflicts.md) |
+| Q9 | Kafka Partition 数与币对规模 | 顺序/容量 | resolved：256 币对、256 Partition、一币对一分区（ADR-0014） | [conflicts.md](conflicts.md) |
+| Q10 | Matching Consumer 与 Raft Leader 关系 | 正确性/重复 | resolved 方向：Matching Gateway（ADR-0015）；ACK/Offset/fencing open | [conflicts.md](conflicts.md) |
+| Q11 | 撮合事件 Outbox 与 Raft 原子恢复 | 不丢不重 | resolved 原则：Raft committed log 权威、eventId 确定性、Outbox/至少一次（ADR-0016）；路线 A/B open | [conflicts.md](conflicts.md) |
+| Q12 | 用户跨币对结算全局排序 | 全仓资金正确性 | resolved 原则：`userSequence` 只由 Ledger Apply 生成（ADR-0017）；跨 Topic 业务屏障 open | [conflicts.md](conflicts.md) |
 | Q13 | 复式记账与平台会计 | 全局资金守恒 | 部分：V2 Ledger Entry/debit-credit；科目表/试算平衡待定 | [review-p0.md](review-p0.md) |
 | Q14 | 舍入规则与残差账户 | 资金精度 | open（P0-8） | [review-p0.md](review-p0.md) |
 | Q15 | 强平/ADL/保险基金跨分片与会计 | 清算正确性 | 部分：V2 有 Ledger/独立保险基金；参数/账务待定 | [review-p0.md](review-p0.md) |
@@ -51,7 +51,7 @@ updated: 2026-12-31
 | Q19 | 幂等/去重状态与 Outbox 清理 | 内存/DB 容量 | open | [review-p1.md](review-p1.md) |
 | Q20 | 200 笔挂单计数唯一写者 | 计数正确性 | open：V2 未重新确认该限制/计数 | [v2-open-items.md](v2-open-items.md) |
 | Q21 | 用户库多写者与统一事件顺序 | 并发正确性 | V2 设计已解决：Ledger 唯一写状态，MySQL Projector 只写投影；待冻结 | [v2-open-items.md](v2-open-items.md) |
-| Q22 | 事件 ID 确定性 | 主备一致性 | open | [review-p1.md](review-p1.md) |
+| Q22 | 事件 ID 确定性 | 主备一致性 | 部分：Matching eventId 规则已确定（ADR-0016）；Ledger/其他事件仍待 | [review-p1.md](review-p1.md) |
 | Q23 | 权益/保证金口径 | 保证金/强平 | 部分：V2 公式/Account 模型；口径细节待定 | [financial-gaps.md](financial-gaps.md) |
 | Q24 | Hedge 对冲抵扣/组合保证金 | 风险计算 | open | [financial-gaps.md](financial-gaps.md) |
 | Q25 | USDT 稳定币风险 | 极端行情 | open | [financial-gaps.md](financial-gaps.md) |
@@ -59,30 +59,37 @@ updated: 2026-12-31
 | Q27 | 财务审计/凭证/审计追踪 | 会计/合规 | 部分：V2 MySQL 历史/审计；正式财务/审计口径待定 | [financial-gaps.md](financial-gaps.md) |
 | Q28 | 源文档未决参数与开发前确认项 | 开发前置 | open | [source-open-items.md](source-open-items.md) |
 | Q29 | 产品功能缺口（条件单、STP、账户 API 等） | 产品范围 | open | [product-gaps.md](product-gaps.md) |
-| Q30 | `contract-trade` key 与 Trade Fan-out 顺序 | 结算顺序 | 部分：V2 定义 matching.trade(symbol)+用户 Posting；最终 key/重放待定 | [v2-open-items.md](v2-open-items.md) |
-| Q31 | V2 `order.intent`/`order.cancel-intent` 与 Q8 合并决定冲突 | 同币对顺序 | open | [conflicts.md](conflicts.md) |
-| Q32 | V2 Ledger→Matching 的 OrderReady/CancelReady 跨 Topic 顺序 | 同币对顺序 | open | [conflicts.md](conflicts.md) |
+| Q30 | `contract-trade` key 与 Trade/OrderLifecycle 顺序 | 结算顺序 | 建议：统一 `matching.execution-event`（ADR-0018 draft）；最终 Topic 决议待定 | [conflicts.md](conflicts.md) |
+| Q31 | V2 `order.intent`/`order.cancel-intent` 与 Q8 合并决定冲突 | 同币对顺序 | resolved 方向：统一 `ledger.user-command`（ADR-0014） | [conflicts.md](conflicts.md) |
+| Q32 | V2 Ledger→Matching 的 OrderReady/CancelReady 跨 Topic 顺序 | 同币对顺序 | resolved 方向：统一 `ledger.matching-command`（ADR-0015）；多 Ledger Group 汇聚顺序 open | [conflicts.md](conflicts.md) |
 | Q33 | V2 架构是否冻结为开发基线 | 全局 | open | [v2-open-items.md](v2-open-items.md) |
 
 ## 已确认/仍有效的高层决策
 
 - ADR-0005：风控模式 A、梯度减仓 A、ADL A（V2 延续）；
 - ADR-0007：动态新增币对/Group 生命周期（V2 §26.3 扩展）；
-- ADR-0008：Q8/Q9 用户决议（但 V2 Topic 划分存在 Q31/Q32 冲突）；
 - ADR-0009：用户串行、用户间并行（V2 一致）；
 - ADR-0011：Ledger Multi-Raft 路线 A + MySQL Projection Checkpoint 进状态机/Snapshot；
 - ADR-0012：Position 多独立仓位模型 B；
-- ADR-0013：V2 保留的 USDT 本位线性永续、Hedge、Cross + Isolated。
+- ADR-0013：V2 保留的 USDT 本位线性永续、Hedge、Cross + Isolated；
+- ADR-0014：Q8/Q9/Q31 用户命令流、256 币对/256 分区一币对一分区；
+- ADR-0015：Q10/Q32 Matching Gateway 与 `ledger.matching-command`；
+- ADR-0016：Q11 Matching Raft Log/Outbox 事件 ID 与至少一次原则；
+- ADR-0017：Q12 `userSequence` 只由 Ledger Apply 生成。
+- ADR-0018（draft）：Q30 建议统一 `matching.execution-event`。
 
 ## 已废弃（V2 取代）
 
 - ADR-0002：V1.1 交易模型/账户边界（MySQL 权威部分被取代）；
 - ADR-0003：V1.1 OMS 本地冻结/Outbox 设计；
 - ADR-0004：V1.1 独立 Settlement Service 直写 MySQL；
-- ADR-0006：V1.1 Flink Kline/Redis/Push 具体组合。
+- ADR-0006：V1.1 Flink Kline/Redis/Push 具体组合；
+- ADR-0008：Q8/Q9 2026-12-27 决议，由 ADR-0014 取代（256 币对/一币对一分区）。
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §29、§30。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

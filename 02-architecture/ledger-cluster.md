@@ -188,6 +188,9 @@ snapshot duration/size、用户热点分布、单用户命令率、锁/版本冲
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§10、§12、§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §3、§6、§7、§15、§21、§22、§25、§27、§29。
-- 相关：ADR-0010、ADR-0011、ADR-0012；[../01-domain/ledger.md](../01-domain/ledger.md)。
+- 相关：ADR-0010、ADR-0011、ADR-0012、ADR-0014、ADR-0015、ADR-0016、ADR-0017；
+  [../01-domain/ledger.md](../01-domain/ledger.md)。

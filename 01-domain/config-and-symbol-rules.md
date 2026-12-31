@@ -100,7 +100,7 @@ status
 架构基线 §11.3：
 
 - 每次修改规则生成新版本；
-- OMS OrderIntent / Ledger Order 保存 `symbolConfigVersion`、`riskConfigVersion`、
+- OMS `ledger.user-command` / Ledger Order 保存 `symbolConfigVersion`、`riskConfigVersion`、
   `feeConfigVersion`；
 - 订单事件携带配置版本；
 - 成交事件保留对应版本；
@@ -158,6 +158,8 @@ status
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0、§3、§9。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §7.2、§10、§11、§26.3、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

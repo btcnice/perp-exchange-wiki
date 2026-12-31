@@ -78,7 +78,8 @@ updated: 2026-12-31
 [capacity-and-slo.md](capacity-and-slo.md)。
 
 > 所有性能指标必须在确定硬件、压测场景和测量口径后再定稿。
-> 评审意见 V1：在补齐 P0、负载模型和压测/故障演练前，不能声称已达到 1 亿用户 / 500 币对容量。
+> 评审意见 V1（评审时目标为 500 币对）：在补齐 P0、负载模型和压测/故障演练前，不能声称已达到
+> 1 亿用户 / 500 币对容量；现目标已改为 256 币对（ADR-0014），仍需重新验证。
 
 ## 6. 里程碑
 
@@ -93,6 +94,8 @@ updated: 2026-12-31
 
 ## 8. 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §1、§29、§30。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

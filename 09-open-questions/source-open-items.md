@@ -30,13 +30,15 @@ updated: 2026-12-31
       是否需要显式 `userSettlementSeq` 由实现决定；
 12. 撮合成交事件 Outbox 的具体持久化实现，以及 Snapshot/日志恢复时如何确保待发布事件不丢；
 13. Kafka Partition 数、Broker 规格、Retention、压测目标；
-    - 2026-12-27 已决定：订单入口 256 个 Partition（ADR-0008）；
+    - 2026-12-27 已决定订单入口 256 Partition；2026-12-31 目标改为 256 币对/256 分区
+      一币对一分区（ADR-0014）；
       Broker 规格、Retention、压测目标仍待定；
 14. MySQL 分片数量、用户路由表、连接池预算和扩容迁移方案。
 
 ## 2. 架构基线「必须在正式开发前确认」
 
 1. 500 币对完整 Symbol Config、Qty Step、价格精度、最小名义价值、最大数量和保护参考价；
+   - 2026-12-31 目标改为 256 币对（ADR-0014）；本条历史原文保留；
 2. 正式 Risk Tier：每档名义价值、最大杠杆、IMR、MMR、Maintenance Amount、最大持仓量；
 3. Cross/Isolated Equity 的完整资金口径，包括费用、资金费、冻结用途、未成交订单预占；
 4. Index Price 多源清单、权重、最低有效源数、偏离/超时规则；Mark Price 算法和熔断策略；
@@ -46,8 +48,8 @@ updated: 2026-12-31
    - 2026-12-27 已决定：用户串行、用户间并行，不额外引入跨币对全局排序（ADR-0009）；
      失败阻塞处理仍待设计；
 8. Kafka Partition 路由表、Topic retention、Broker 容量、头部币对隔离方案；
-   - 2026-12-27 已决定：订单入口 256 个 Partition（ADR-0008）；路由表、retention、
-     Broker 容量、头部币对隔离仍待定；
+   - 2026-12-27 已决定订单入口 256 Partition；2026-12-31 目标改为 256 币对/256 分区
+     一币对一分区（ADR-0014）；路由表、retention、Broker 容量、头部币对隔离仍待定；
 9. JRaft GroupManager 的具体实现、事件 Outbox 与 Raft 日志/Snapshot 的原子恢复方案、
    成员变更流程；
 10. 1 亿注册用户的 DAU、峰值在线、峰值下单率、峰值成交率、消息大小、历史数据保留和

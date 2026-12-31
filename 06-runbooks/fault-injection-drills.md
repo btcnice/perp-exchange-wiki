@@ -52,10 +52,10 @@ updated: 2026-12-31
 
 - **订单/资金**：同一用户并发下单争用余额、200 笔边界、冻结/订单/Outbox 原子性、撤单与成交
   竞争、手续费差额释放、钱包转入/转出重复与失败补偿；
-- **Kafka/JRaft**：500 Group 创建/恢复/Leader 分布/心跳/快照/fsync 压测；单节点/机架/可用区
+- **Kafka/JRaft**：256 Group 创建/恢复/Leader 分布/心跳/快照/fsync 压测；单节点/机架/可用区
   故障、Leader 切换、旧 Leader fencing；Kafka 重复消费/Offset 回退/Business Apply Offset
   连续推进；四水位关系验证；成交 Outbox 在 Leader 崩溃和 Snapshot 恢复后不丢不重；
-- **Settlement**：同 userId 跨 500 币对顺序与 Cross Pool 竞争；热点用户/高并发/DB shard
+- **Settlement**：同 userId 跨 256 币对顺序与 Cross Pool 竞争；热点用户/高并发/DB shard
   热点/连接池耗尽；买卖双方一边成功一边失败；DB 提交后 Offset 提交前崩溃；Ledger/
   Reservation/Position/Cross Pool/账户余额对账；
 - **Risk/Liquidation/ADL**：Mark 过期/异常跳变/来源不足/跨源偏离；Risk Monitor 重启重建、
@@ -65,10 +65,10 @@ updated: 2026-12-31
 - **Market/Flink/Redis/Push**：行情源断线/延迟/错误价格/恢复；Index/Mark 版本单调；
   风险引擎不消费 stale；Trade Kline 同毫秒/乱序/迟到/重复/history 修正；Flink Checkpoint
   恢复/重放/Redis 版本保护；REST 与 Redis Kline 拼接；WS 断线重连/快照校准/慢客户端/
-  Node 扩容；500 币对/所有周期/行情突发/头部倾斜；
-- **评审 §五 专项**：500 Group×3 副本、5/10 台机器逐步加负载；Kill Leader/Kill 整机；
+  Node 扩容；256 币对/所有周期/行情突发/头部倾斜；
+- **评审 §五 专项**：256 Group×3 副本、节点数逐步加负载；Kill Leader/Kill 整机；
   Kafka Broker 挂 1/2 台；MySQL 主从切换/半同步退化/旧主隔离；Redis/Flink/Push 故障；
-  极端行情；头号币对/单用户热点/同用户跨 500 币对；WebSocket 1M/5M 连接与重连风暴。
+  极端行情；头号币对/单用户热点/同用户跨 256 币对；WebSocket 1M/5M 连接与重连风暴。
 
 ## 验证
 
@@ -88,6 +88,8 @@ updated: 2026-12-31
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0、§10、§11、§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §22、§25.3、§27.4、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

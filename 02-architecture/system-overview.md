@@ -6,10 +6,11 @@ updated: 2026-12-31
 
 # 系统总览与端到端数据流（V2）
 
-> **V2 架构（2026-12-31 同步，待冻结）**：Ledger 实时状态机是唯一交易状态权威；OMS 只发
-> OrderIntent，Ledger 校验并冻结后产生 OrderReady，Matching 只消费已批准订单；成交可靠进入
-> Ledger 结算；MySQL 是历史/查询投影；TDengine 是行情时序存储；NATS 是实时分发；Kafka 是
-> 可重放业务事件总线。总体见 ADR-0010；已确认子项见 ADR-0011/0012/0013。
+> **V2 + 2026-12-31 决议（待冻结）**：目标 256 币对/256 Partition 一币对一分区；Ledger 实时
+> 状态机是唯一交易状态权威；OMS 只发 `ledger.user-command`，Ledger 校验并冻结后发
+> `ledger.matching-command`，Matching Gateway 路由；成交可靠进入 Ledger 结算；MySQL 是历史/
+> 查询投影；TDengine 是行情时序存储；NATS 是实时分发；Kafka 是可重放业务事件总线。
+> 总体见 ADR-0010；已确认子项见 ADR-0011/0012/0013；2026-12-31 决议见 ADR-0014 至 ADR-0018。
 > V2 源文档标注「待业务决策冻结」，未冻结前不能作为最终开发依据。
 
 ## 1. V2 逻辑架构
@@ -43,19 +44,24 @@ Risk Monitor -> Liquidation Engine -> Ledger Case/Lock -> Matching -> Trade -> L
 Client
   -> API Gateway
   -> Order Service（OrderIntent）
-  -> Kafka: order.intent
+  -> Kafka: ledger.user-command（Key=userId）
   -> Ledger: Validate + Reserve/Frozen + Create Ledger Order
   -> Ledger Apply Success
-  -> Kafka: ledger.order-ready
+  -> Kafka: ledger.matching-command（Key=symbol）
   -> Matching Gateway
-  -> JRaft Matching Group
-  -> Kafka: matching.trade / matching.order-lifecycle / matching.depth
-  -> Ledger Ingest Trade Event
+  -> JRaft Matching Group（每 symbol 一个 Group）
+  -> Kafka: matching.execution-event（Trade/OrderLifecycle；Q30 建议，ADR-0018 draft）
+             + matching.depth（仅行情）
+  -> Ledger Fanout / Ingest Trade Event
   -> Ledger Apply Settlement
   -> Ledger Event Outbox
-  -> MySQL History Projector
-  -> Risk Monitor / Private Push
+  -> Kafka: ledger.user-event（Key=userId）
+  -> MySQL History Projector / Risk Monitor / Private Push
 ```
+
+> 2026-12-31 决议更新：目标 256 币对、256 Partition、一币对一分区；OMS→Ledger 统一
+> `ledger.user-command`，Ledger→Matching 统一 `ledger.matching-command`，Matching Gateway
+> 路由到 symbol JRaft Group；Q30 `matching.execution-event` 仍为建议方案。
 
 - OMS 发送的是**下单意图**，不是已授权撮合的订单；
 - Ledger 做可用资金、订单参数、仓位方向、保证金、手续费预留和风险的最终校验；
@@ -164,16 +170,21 @@ MySQL 投影与 checkpoint 的详细协议见 [ledger-cluster.md](ledger-cluster
 - V2 总体：**draft / 待业务决策冻结**（ADR-0010）；
 - 已明确确认：Ledger Multi-Raft 路线 A、MySQL Projection Checkpoint 进状态机/Snapshot、
   Position B、继续支持 Hedge + Cross/Isolated（ADR-0011/0012/0013）；
-- V2 与 Q8 的 Topic 划分冲突见 Q31/Q32；V2 §29 的开放项见
+- 2026-12-31 决议：目标 256 币对/256 Partition 一币对一分区；`ledger.user-command`、
+  `ledger.matching-command`、Matching Gateway、userSequence 由 Ledger 生成；Q30
+  `matching.execution-event` 仍为建议（ADR-0014 至 ADR-0018）；
+- V2 §29 的开放项见
   [../09-open-questions/v2-open-items.md](../09-open-questions/v2-open-items.md)；
 - V1.1 的 ADR-0002/0003/0004/0006 已 deprecated；
 - 评审意见 V1 的 P0：部分被 V2 回应，部分仍待拍板（资金费率、舍入、清算参数、容量验证等）。
 
 ## 9. 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§10、§12、§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §1–§5、§9–§13、§19–§23、§25–§30。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §1–§3、§17、§30（历史背景）。
 - 评审意见 V1：`contract_architecture_review_v1.md` §0、§一、§五、§六。
-- 相关 ADR：ADR-0010、ADR-0011、ADR-0012、ADR-0013。
+- 相关 ADR：ADR-0010、ADR-0011、ADR-0012、ADR-0013、ADR-0014、ADR-0015、ADR-0016、ADR-0017。

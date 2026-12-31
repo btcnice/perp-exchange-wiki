@@ -4,125 +4,123 @@ owner: TBD
 updated: 2026-12-31
 ---
 
-# Kafka Topic 与事件总线（V2）
+# Kafka Topic 与事件总线（V2 + 2026-12-31 决议）
 
-> **V2 架构（2026-12-31 同步，待冻结）**：Kafka 继续作为可持久化、可重放的业务事件总线；
-> NATS 不取代 Kafka，也不成为资金权威。V2 §19 给出了新的 Topic 列表。
-> **注意**：V2 的 `order.intent` / `order.cancel-intent` 分 Topic 与 Q8 决议（合并命令流）冲突，
-> 且 Ledger→Matching 的 `ledger.order-ready` / `ledger.cancel-ready` 也分属不同 Topic，
-> 同 symbol 顺序如何保证仍需拍板。见 Q31/Q32。
+> **2026-12-31 决议**：目标 **256 个币对**；256 个 Partition，一币对一分区（ADR-0014）。
+> OMS→Ledger 统一 `ledger.user-command`（Key=userId）；Ledger→Matching 统一
+> `ledger.matching-command`（Key=symbol）；Matching Gateway 路由到 symbol JRaft Group
+> （ADR-0015）。Matching eventId/Outbox 原则见 ADR-0016；Q30 建议统一
+> `matching.execution-event`，仍为建议（ADR-0018 draft）。Kafka 继续作为可重放业务事件总线；
+> NATS 不取代 Kafka，也不成为资金权威。
 
-## 1. Kafka 基础
+## 1. Kafka 基础与路由
 
-V1.1 的生产建议继续适用（V2 未否定）：
+- 至少 3 个 Broker，副本因子建议 3，`min.insync.replicas=2`，生产者 `acks=all`；
+- Consumer 关闭自动提交；Offset 只在对应 Raft/DB 条件满足后推进；
+- 每个 symbol 固定映射一个独占 Partition（256 对 256），Key=`symbol`；
+- 显式维护 `symbol -> partitionId` 路由配置与路由版本；OMS、Ledger Producer、Matching
+  Gateway、消费者使用一致的映射；
+- 新增/下线币对、Partition 扩容或迁移必须使用迁移屏障（停旧路由写入、排空旧 Partition、
+  记录最后序号/Offset、切路由版本、从新路由继续），不能直接改 hash/分区数；
+- Kafka 只保证单 Partition 内顺序，不保证跨 Topic 顺序；同一 symbol 的 Kafka 顺序不等于跨
+  symbol 顺序；同一 user 的 Ledger 顺序不等于全系统全局顺序；
+- 256 Partition 不是吞吐承诺；Broker/副本/Leader 布局与容量需压测。
 
-- 至少 3 个 Broker，副本因子建议 3；
-- `min.insync.replicas=2`，生产者 `acks=all`；
-- 生产者启用幂等；若使用事务，明确事务语义边界；
-- Consumer 关闭自动提交；
-- 保留时间按重放、审计和容量规划确定；
-- 监控 ISR、UnderReplicatedPartitions、请求延迟、磁盘、网络和 Consumer Lag；
-- Kafka 不是撮合/资金状态的权威存储；Ledger 状态机与 Matching 状态机才是业务权威；
-- 是否启用 Kafka 事务按链路定义；不能把 Kafka EOS 当成跨 Kafka/JRaft/Ledger/MySQL/NATS
-  的端到端 exactly-once。
+## 2. Topic 逻辑清单（2026-12-31 建议）
 
-## 2. V2 Topic 规划（§19）
+| Topic | Producer → Consumer | Key | 主要内容 |
+|---|---|---|---|
+| `ledger.user-command` | OMS → Ledger | `userId` | 用户下单、撤单等入口命令；`NEW_ORDER`/`CANCEL_ORDER` |
+| `ledger.user-result` | Ledger → OMS/Push | `userId` | 接受、拒绝、冻结结果、订单命令结果 |
+| `ledger.matching-command` | Ledger → Matching Gateway | `symbol` | 下单、撤单、强平等撮合命令；`PLACE_ORDER`/`CANCEL_ORDER`/`LIQUIDATION_ORDER`/`REDUCE_ONLY_ORDER` |
+| `matching.execution-event` | Matching → Ledger Fanout/Market | `symbol` | Trade、OrderLifecycle 统一有序事件（Q30 建议，ADR-0018 draft） |
+| `matching.depth` | Matching → Market Data | `symbol` | 深度快照/增量；不进入 Ledger 结算 |
+| `ledger.user-event` | Ledger → Projector/Risk/Push | `userId` | 账务、订单、仓位等用户状态事件 |
+| `funding.settlement-command` | Funding → Ledger | `userId` | 资金费结算指令 |
+| `liquidation.user-command` | Liquidator → Ledger | `userId` | 用户风险检查/强平流程命令 |
+| `insurance.user-command` | Insurance/ADL Coordinator → Ledger | `userId` | 保险基金、ADL 等账务相关命令 |
 
-| Topic | Key | Producer | Consumer | 语义 |
-|---|---|---|---|---|
-| `order.intent` | userId | OMS | Ledger | 下单意图 |
-| `order.cancel-intent` | userId | OMS | Ledger | 撤单意图 |
-| `ledger.order-ready` | symbol | Ledger | Matching Gateway | 冻结完成，可撮合 |
-| `ledger.order-rejected` | userId | Ledger | OMS/Push/Projector | Ledger 拒绝 |
-| `ledger.cancel-ready` | symbol | Ledger | Matching | 撤单请求已登记 |
-| `matching.trade` | symbol | Matching | Ledger Ingestor、Market | 成交事实 |
-| `matching.order-lifecycle` | symbol | Matching | Ledger | 撮合订单终态/累计成交 |
-| `matching.depth` | symbol | Matching | Market Data | 深度快照/增量 |
-| `ledger.account-event` | userId | Ledger | Projector/Risk/Push | 账户变化 |
-| `ledger.position-event` | userId | Ledger | Projector/Risk/Push | 仓位变化 |
-| `ledger.order-event` | userId | Ledger | Projector/Push | 订单变化 |
-| `ledger.settlement-event` | userId | Ledger | Projector/Coordinator | 结算完成 |
-| `funding.settlement-due` | fundingPeriod/userId | Funding Engine | Ledger | 资金费结算指令 |
-| `risk.liquidation-command` | userId | Liquidation | Ledger | 强平决策命令 |
-| `ledger.liquidation-order-ready` | symbol | Ledger | Matching | 强平订单已批准 |
-| `insurance.transfer` | caseId | Insurance/Ledger | Ledger | 保险资金转移 |
-| `adl.execution-command` | userId | ADL | Ledger | ADL 指令 |
+说明：
 
-> 与 V1 的差异：V1 的 `contract-order` / `contract-order-cancel` / `contract-trade` /
-> `contract-settlement` 等 Topic 名称在 V2 中调整为 `order.intent` / `order.cancel-intent` /
-> `matching.trade` / `ledger.*`。最终命名需在契约中冻结。
+1. `ledger.user-command` 是 OMS 进入 Ledger 的统一用户命令流，下单与撤单不再分 Topic；
+2. `ledger.matching-command` 是 Ledger 发往 Matching 的统一撮合命令流，下单/撤单/强平不再分
+   Topic；
+3. `matching.execution-event` 是 Matching 发往下游的统一执行事实流（Q30 建议；最终 Topic
+   决议待定）；Trade 与 OrderLifecycle 不应依赖跨 Topic 顺序；
+4. `matching.depth` 只服务行情链路，不参与 Ledger 结算；
+5. 资金费、强平、保险基金等 Topic 的具体合并方式可进一步评估，但所有会修改用户权威状态的
+   指令最终必须按 userId 路由到对应 Ledger Group。
 
-## 3. 顺序约束（V2 §19.1）
+> V2 §19 的 `order.intent`/`order.cancel-intent`、`ledger.order-ready`/`ledger.cancel-ready`、
+> `matching.trade`/`matching.order-lifecycle` 等名称/拆分已由本决议更新或建议合并，旧名称仅
+> 作为历史参考。
 
-- `order.intent` 按 userId 保证同用户顺序；Ledger 还需按用户序列检查；
-- `ledger.order-ready` 按 symbol 路由，Matching 的同 symbol 顺序由固定分区映射和 Raft Group
-  保证；
-- `matching.trade` 原始顺序天然是 symbol 内顺序；Trade Fanout 再拆 user posting；
-- 同一用户跨 symbol 的 Ledger 写入顺序由 Ledger Shard/userSequence 决定，不能依赖各 Matching
-  Group 的先后时间；
-- Consumer Offset 只能在对应 Apply/DB 事务成功后推进。
+## 3. 顺序约束（决议 §10）
 
-## 4. 与 Q8/Q9 决议的冲突
+| 顺序范围 | 保证机制 | 不应误认为 |
+|---|---|---|
+| OMS → Ledger，同一用户命令 | `ledger.user-command` 同 userId Partition；入口并发排序协议；Ledger 幂等/状态机校验 | 多生产者请求自然等于真实到达顺序 |
+| Ledger 内，同一用户状态变更 | 同一 Ledger Raft Group Apply 顺序；Ledger 生成 `userSequence` | 不同用户之间存在全局顺序 |
+| Ledger → Matching，同一 symbol | `ledger.matching-command` 同 symbol Partition；Outbox 有序 Publisher；Matching 幂等 | 不同 Ledger Group 的 userSequence 可直接比较 |
+| Matching 内，同一 symbol 撮合 | 对应 symbol JRaft Group 的 Raft Log 顺序 | Kafka Offset 等于 Raft Applied Index |
+| Matching → 下游，同一 symbol 执行事实 | `matching.execution-event` 同 symbol Partition + `symbolSequence`（Q30 建议） | 不同 Topic 之间有顺序 |
+| Matching → Market 深度 | `matching.depth` 同 symbol Partition | Depth 是成交事实或账务事实 |
+| Kafka → Raft | Gateway ACK 协议、Offset 提交时机、幂等重投 | Kafka Offset 提交即代表所有下游投影完成 |
+| Raft → Kafka Outbox | 已提交日志可恢复、持久化 Outbox/游标、至少一次发布、eventId 去重 | Kafka Producer ACK 本身就完成了 Raft 侧持久化 |
 
-- **Q8（ADR-0008）**：用户要求下单/撤单合并为同一命令流。V2 §19 却使用 `order.intent` 与
-  `order.cancel-intent` 两个 Topic；Ledger→Matching 也使用 `ledger.order-ready` 与
-  `ledger.cancel-ready` 两个 Topic。该冲突登记为 **Q31**。
-- **Q32**：如果 Ledger→Matching 保持两个 Topic，同一 symbol 的 OrderReady/CancelReady 跨 Topic
-  顺序如何保证（上游 sequencer 或统一 Topic）需明确。
-- **Q9**：2026-12-27 已决定订单入口 256 个 Partition。V2 的 `order.intent` key 是 userId，
-  `ledger.order-ready` key 是 symbol；V2 没有重新给出 Partition 数。256 分区/多 symbol 共用
-  分区的映射仍需与 Matching Gateway 方案一起确认（Q10/Q31/Q32）。
-- 在 Q31/Q32 拍板前，本页不把 V2 Topic 划分当作最终契约。
+## 4. Matching Gateway 与 ACK（Q10，ADR-0015）
 
-## 5. Consumer Group 与 Offset
+- Kafka Consumer 不直接承担 JRaft Leader 角色；Matching Gateway 消费
+  `ledger.matching-command`，按 symbol 路由到目标 JRaft Group，管理提交、确认、Offset；
+- JRaft Leader 负责 Raft 提交和状态机 Apply；Follower 复制并 Apply；
+- Rebalance/切换：Consumer generation/assignment epoch、处理租约或等价 fencing token；
+  旧 Consumer 失去分区后不得继续推进 Offset；命令带 `commandId`，状态机幂等；
+- **待冻结**：ACK 精确语义（Gateway 接收/Leader 接收/Raft committed/Apply/结果进入 Outbox
+  哪一个阶段）、Offset 提交时机、租约/fencing 协议；不能笼统说「Raft 返回成功就提交 Offset」。
 
-V2 未给出最终 Consumer Group 名称；按 V2 §4 的职责，至少需要：
+## 5. Matching Outbox 与 eventId（Q11，ADR-0016）
 
-- OMS → Ledger 的 `order.intent` / `order.cancel-intent` 消费；
-- Ledger → Matching 的命令消费（Matching Gateway）；
-- Matching → Ledger Trade Ingest；
-- Matching OrderLifecycle → Ledger；
-- Matching Depth → Market Data；
-- Ledger Event → MySQL Projector / Risk / Push；
-- Funding/Liquidation/ADL/Insurance 命令 → Ledger。
+- Raft 已提交的撮合日志是撮合事实权威来源；Kafka 发布失败不能丢已提交成交；
+- Matching 事件 `eventId = matchingGroupId + raftIndex + ordinal`；包含 symbol、
+  symbolSequence、eventType、commandId、orderId/tradeId、raftTerm/raftIndex、schemaVersion；
+- StateMachine Apply 确定性生成事件并写入可恢复 Outbox/事件日志，或可从 committed Raft Log
+  确定性重建；
+- Publisher 按 `raftIndex + ordinal` 发布，Kafka ACK 后推进持久化发布水位；崩溃恢复从水位继续；
+- 至少一次 + eventId 幂等；不假设 exactly-once；
+- **待冻结**：路线 A（StateMachine Outbox）还是 B（从 committed log 派生）、Snapshot 内容/
+  日志裁剪/发布水位/故障注入协议。
 
-Consumer 必须关闭自动提交；Offset 只能在对应 Ledger Apply 或 MySQL 事务提交后推进。
-V2 §25.2 强调：Kafka Offset、Raft Commit/Applied Index、Business Apply Offset、Ledger
-userSequence、MySQL Projection Checkpoint 不是同一命名空间，不能互相赋值。
+## 6. Q30：`matching.execution-event`（建议，ADR-0018 draft）
 
-## 6. 水位与投影
+建议将 Trade 与 OrderLifecycle 合并到 `matching.execution-event`（Key=symbol），使同一撮合
+顺序的成交与订单生命周期处于同一有序流；`matching.depth` 独立。该建议尚未作为最终 Topic
+决议，需在 Topic 设计评审中确认。
 
-Ledger 相关水位与 MySQL Projection Checkpoint 协议见
-[ledger-cluster.md](ledger-cluster.md) 第 5、8 节。Matching 四水位见第 7 节。
+## 7. 256 分区与迁移
 
-## 7. 不变量
-
-- 同一 symbol 的订单命令进入固定 Partition，再进入对应 Matching Raft Group；
+- 256 币对 = 256 Partition = 256 Matching Group（每 symbol 一个 Group）；不是吞吐承诺；
+- 新增/下线币对、Partition 扩容/迁移必须有迁移屏障；旧/新路由不能同时写同一 symbol；
+- 同一 symbol 的命令/事件进入固定 Partition，再进入对应 Raft Group；
 - 同一 userId 的 Ledger 命令/资金事件按用户序列串行；
 - Kafka 不是资金/撮合状态权威；
-- Consumer 关闭自动提交，Offset 在 Apply/MySQL 事务提交后提交；
-- 不跳过未完成 Offset 推进业务水位；
-- Kafka 业务事实 Topic 的保留要覆盖 Ledger/MySQL/TDengine 的恢复窗口；
-- 至少一次投递 + 业务幂等，不宣称端到端 exactly-once。
+- 至少一次 + 业务幂等，不宣称端到端 exactly-once。
 
-## 8. 待决策
+## 8. 待决策/未冻结
 
-- Q31：V2 是否撤销 Q8 合并命令流决定；
-- Q32：Ledger→Matching 的 OrderReady/CancelReady 同 symbol 顺序；
-- Q33：V2 是否冻结；
-- Q10：Matching Gateway 消费/Offset/Fencing 细节（V2 采用方向）；
-- Partition 数、Broker 规格、Retention、压测目标；
-- Consumer Group 命名与分区映射；
-- `matching.trade` 的 key 与 Trade Fanout；
-- 头部币对隔离/独立 Topic/Partition 池；
-- 幂等表留存与清理；
-- Kafka 多 AZ/DR/容量。
+- 多 OMS 实例并发时的用户入口排序/序号协议（Q8 剩余）；
+- Matching Gateway ACK 精确语义、Offset 提交、租约/fencing（Q10 剩余）；
+- Outbox 路线 A/B、Snapshot/发布水位/恢复测试（Q11 剩余）；
+- 多 Ledger Group 向同一 symbol 汇聚的发布顺序/重试/幂等（Q32 剩余）；
+- Q30 `matching.execution-event` 最终 Topic 决议；
+- `funding.settlement-command`、`liquidation.user-command`、`insurance.user-command` 等是否
+  进一步合并/拆分；
+- Broker/副本/Leader 布局、容量/retention、迁移屏障细节；
+- V2 是否冻结（Q33）。
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§10、§12、§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §2、§5、§8.3、§15、§19、§25、§26、§29。
-- 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
-  §5、§21.4（历史背景）。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-1、P0-2、P0-3、P1、§四。
-- 用户决议：2026-12-27（Q8/Q9，ADR-0008）。

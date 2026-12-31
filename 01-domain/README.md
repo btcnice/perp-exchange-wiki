@@ -6,9 +6,11 @@ updated: 2026-12-31
 
 # 01 · 领域文档
 
-> **V2 架构（2026-12-31 同步，待冻结）**：Ledger 是唯一交易状态权威；MySQL 是历史/查询
-> 投影；Position 采用多独立仓位（positionId）；OMS 只发 OrderIntent，Ledger 冻结后才能撮合。
-> 总体见 ADR-0010；已确认子项见 ADR-0011/0012/0013。
+> **V2 + 2026-12-31 决议（待冻结）**：目标 256 币对/256 Partition 一币对一分区；Ledger 是唯一
+> 交易状态权威；MySQL 是历史/查询投影；Position 采用多独立仓位（positionId）；OMS 只发
+> `ledger.user-command`，Ledger 冻结后发 `ledger.matching-command` 才能撮合；Matching Gateway；
+> `userSequence` 由 Ledger Apply 生成。总体见 ADR-0010；已确认子项见 ADR-0011/0012/0013；
+> 2026-12-31 决议见 ADR-0014 至 ADR-0018。
 
 | 文档 | 说明 | 状态 |
 |---|---|---|
@@ -28,6 +30,8 @@ updated: 2026-12-31
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §1、§3、§5、§6、§14–§18、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

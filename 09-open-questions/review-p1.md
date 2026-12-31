@@ -37,7 +37,7 @@ symbol/side 能否同时存在 Cross 和 Isolated。若不允许，必须在业�
 ## 4. 幂等/去重状态清理
 
 状态机里的 eventId 去重集合、`trade_settlement_record`、outbox 表会无限增长；必须定义保留
-窗口、快照后裁剪、按业务水位清理的规则，否则 500 Group / 1 亿用户下会撑爆内存和数据库。
+窗口、快照后裁剪、按业务水位清理的规则，否则 256 Group / 1 亿用户下会撑爆内存和数据库。
 
 - 相关：Q19；[ledger.md](../01-domain/ledger.md)、
   [data-architecture.md](../02-architecture/data-architecture.md)。
@@ -62,7 +62,7 @@ symbol/side 能否同时存在 Cross 和 Isolated。若不允许，必须在业�
   Gateway vs Leader-only；offset 恢复、Rebalance、fencing、重复消费；`contract-trade` /
   `contract-settlement` key 与 fan-out 顺序；Outbox 多 Publisher aggregate 有序性；幂等表
   留存与清理；Kafka 多 AZ、retention、DR、压测；
-- JRaft/撮合：存储引擎选型、500 Group 部署容量、Leader 分布、Snapshot/InstallSnapshot、
+- JRaft/撮合：存储引擎选型、256 Group 部署容量、Leader 分布、Snapshot/InstallSnapshot、
   事件 Outbox 原子恢复、Leader 切换发布 fencing、幂等状态清理、BigDecimal/稳定排序/无外部
   时间随机数、撮合性能；
 - MySQL/结算：单用户写路径（用户级串行/并行顺序已由 ADR-0009 决议，单一写者仍待）、

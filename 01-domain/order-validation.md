@@ -6,9 +6,10 @@ updated: 2026-12-31
 
 # 下单校验与保证金/手续费预留
 
-> **V2 架构（2026-12-31 同步，待冻结）**：OMS 只做接入与基础校验，不再做最终资金冻结；
-> 最终校验和冻结由 Ledger 在 `OrderIntentAccepted` Apply 中完成。V1.1 的「OMS 本地 MySQL
-> 事务冻结」模型已被 V2 取代。V2 的 OrderIntent/OrderReady 字段见 `04-contracts`。
+> **2026-12-31 决议**：OMS 只做接入与基础校验，不再做最终资金冻结；最终校验和冻结由 Ledger
+> 在 `OrderIntentAccepted` Apply 中完成。OMS 发 `ledger.user-command`，Ledger 发
+> `ledger.matching-command`。V1.1 的「OMS 本地 MySQL 事务冻结」模型已被 V2 取代。
+> 字段见 `04-contracts`。
 
 ## 1. 目标
 
@@ -24,7 +25,7 @@ updated: 2026-12-31
 - API 接入、鉴权上下文、限流；
 - 基础字段/格式校验；
 - 生成全局唯一 requestId、clientOrderId、orderId；
-- 写请求 Outbox 或可靠消息后发送 OrderIntent；
+- 写请求 Outbox 或可靠消息后发送 `ledger.user-command`；
 - 维护请求受理状态和查询聚合，不覆盖 Ledger 订单状态；
 - 处理幂等重试、超时查询和用户响应；
 - 校验 symbol 是否存在、基础精度格式、clientOrderId 是否重复（入口层幂等保护）。
@@ -39,7 +40,7 @@ updated: 2026-12-31
 6. 同一 Ledger Apply 原子执行：available → hold/reservation；订单；订单版本；Ledger Entry；
    ORDER_READY Outbox；
 7. 成功后订单状态 `READY_TO_ROUTE`；
-8. Ledger Event Publisher 发布 `ledger.order-ready`。
+8. Ledger Event Publisher 发布 `ledger.matching-command`（Key=symbol；下单/撤单统一）。
 
 原子不变量：Ledger 没有成功建立 reservation，就不能存在可被 Matching 消费的 ORDER_READY；
 ORDER_READY 已发布，Ledger 必须能通过 Snapshot/Log 恢复出对应冻结和订单。
@@ -95,7 +96,8 @@ V1.1 的「每用户所有币对合计 200 笔活动挂单」未在 V2 中重新
 
 ## 7. 规则版本
 
-V1.1 §11.3 的规则版本化原则仍适用于 V2 OrderIntent/OrderReady：订单携带 symbol/risk/fee
+V1.1 §11.3 的规则版本化原则仍适用于 V2 `ledger.user-command` / `ledger.matching-command`：
+订单携带 symbol/risk/fee
 config version；配置变更必须协调 Ledger、Matching、未成交订单与 Market/Index 算法。配置
 版本化本身未列入 V1.1 已确认清单，V2 也未重新确认其冻结状态。
 
@@ -106,12 +108,12 @@ config version；配置变更必须协调 Ledger、Matching、未成交订单与
 - Reservation 金额/数量守恒；
 - 订单、冻结、Reservation、Ledger Entry、Outbox 在同一个 Ledger Apply 中原子完成；
 - OMS 订单受理/超时不等于 Ledger 失败；
-- 重复 OrderIntent 不重复冻结；
+- 重复 `ledger.user-command` 不重复冻结；
 - 风控/持久化/多数派不可用时 fail-closed（现有 Charter 不变量）。
 
 ## 9. 验收
 
-- 重复 `clientOrderId` / 重复 OrderIntent 不重复冻结；
+- 重复 `clientOrderId` / 重复 `ledger.user-command` 不重复冻结；
 - 并发下单抢同一余额不能超额冻结；
 - 数量步长/价格 Tick/最小名义价值/最大数量；
 - 市价保护与 IOC 剩余释放；
@@ -133,6 +135,8 @@ config version；配置变更必须协调 Ledger、Matching、未成交订单与
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§10、§12、§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §5、§6.6、§7、§14、§15.3、§29.2。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

@@ -1,5 +1,5 @@
 ---
-status: approved
+status: deprecated
 owner: lead
 updated: 2026-12-31
 adr: ADR-0008
@@ -7,10 +7,10 @@ adr: ADR-0008
 
 # ADR-0008: 下单/撤单合并命令流与订单入口 256 分区
 
-> **V2 冲突提示（2026-12-31）**：V2 §19 使用 `order.intent` 与 `order.cancel-intent` 两个 Topic，
-> 且在 Ledger→Matching 侧又有 `ledger.order-ready` 与 `ledger.cancel-ready` 两个 Topic。
-> 这与本 ADR 的「下单/撤单合并同一命令流」不一致；V2 是否撤销本决定、以及 Ledger→Matching
-> 如何保证同币对顺序，见 Q31/Q32，需用户拍板。本 ADR 暂保持 approved。
+> **V2 状态：deprecated（2026-12-31）。** 2026-12-31 架构决策记录已细化 Q8/Q9/Q31：目标改为
+> 256 个币对、256 个 Partition、一币对一分区；OMS→Ledger 统一 `ledger.user-command`。
+> 本 ADR 中「256 分区但 500 币对、多个 symbol 共用分区」的描述已过时，由 ADR-0014 取代。
+> 下单/撤单合并的方向保留，但 Topic 名称与入口排序协议以 ADR-0014 为准。
 
 ## Context
 

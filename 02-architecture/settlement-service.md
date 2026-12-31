@@ -13,8 +13,8 @@ updated: 2026-12-31
 
 ## 1. V2 角色（§15.1）
 
-- **Trade Fanout / Router**：将一笔 Trade 拆成 Maker/Taker 两个 Posting，路由到对应 Ledger
-  Shard；
+- **Trade Fanout / Router**：消费 `matching.execution-event`（Q30 建议，ADR-0018 draft）中的
+  Trade/OrderLifecycle，将一笔 Trade 拆成 Maker/Taker 两个 Posting，路由到对应 Ledger Shard；`matching.depth` 不进入结算；
 - **Ledger Trade Ingestor**：将 Posting 变成 Ledger Command；
 - **Settlement Coordinator**：跟踪双方完成、重试、对账；
 - **MySQL Projector**：消费 Ledger Settlement Event 写历史记录。
@@ -108,8 +108,10 @@ positionSide/action 合法、Reservation 余额充足、positionVersion 合法�
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§10、§12、§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §5.1–§5.2、§6.4、§14.3、§15、§25、§29。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-5、P0-7、P0-8、P0-10、P1、§四。
-- 用户决议：2026-12-27（Q12，ADR-0009）。
+- 用户决议：2026-12-27（Q12，ADR-0009）；2026-12-31（ADR-0014/0015/0016/0017/0018）。
 - 相关：ADR-0004（deprecated）、ADR-0009、ADR-0010。

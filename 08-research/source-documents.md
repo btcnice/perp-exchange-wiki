@@ -6,7 +6,7 @@ updated: 2026-12-31
 
 # 本次整理的源文档登记
 
-> 本页记录本 Wiki 使用的三份源文档，便于追溯。正文未复制进仓库；
+> 本页记录本 Wiki 使用的四份源文档，便于追溯。正文未复制进仓库；
 > 各拆分文档以文件名 + 章节号引用。源文档中的「已确认/建议/示例/未决」标注在拆分文档中保留。
 
 ## 1. 架构基线 V1.1
@@ -41,7 +41,17 @@ updated: 2026-12-31
 | 已明确确认 | Ledger Multi-Raft 路线 A（固定数量 JRaft Groups 承载多个 virtual user shard）；MySQL Projection Checkpoint 必须进入 Ledger 状态机并纳入 Snapshot；Position 模型 B（多独立仓位、positionId）；继续支持 Hedge Mode + Cross/Isolated |
 | 待冻结 | 整体架构仍为「待业务决策冻结」；Group 数量、持久化 fsync/group commit、MySQL 强一致要求、NATS Core/JetStream、Kline 聚合实现、深度快照、清算参数等仍待确认 |
 
-## 4. 拆分映射
+## 4. 2026-12-31 架构决策记录（Q8/Q9/Q10/Q11/Q12/Q30/Q31/Q32）
+
+| 项 | 内容 |
+|---|---|
+| 文件名 | `contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md` |
+| 版本/日期 | 2026-12-31，状态：核心方向已确定；部分可靠性协议仍需实现前冻结 |
+| sha256 | `04793d908608c22b0cb906f53853483cb439179a5e5096783b546d98eea8822d` |
+| 关键变更 | 目标改为 256 币对；256 个 Partition，一币对一分区；OMS→Ledger 统一 `ledger.user-command`；Ledger→Matching 统一 `ledger.matching-command`；Matching Gateway；Matching eventId/Outbox 原则；`userSequence` 由 Ledger Apply 生成；Q30 建议 `matching.execution-event` |
+| 拆分到 | ADR-0014 至 ADR-0018；Kafka/事件/接口/架构文档；09-open-questions |
+
+## 5. 拆分映射
 
 ### 4.1 V1.1 源文档
 
@@ -76,12 +86,15 @@ updated: 2026-12-31
 | 开发实施顺序 | [07-roadmap/v2-implementation.md](../07-roadmap/v2-implementation.md) |
 | V2 待确认项 | [09-open-questions/v2-open-items.md](../09-open-questions/v2-open-items.md) |
 
-## 5. 说明
+## 6. 说明
 
 - V1.1 中明确标注「已确认」的决策曾固化在 ADR-0002 至 ADR-0007；V2 重构后，与之冲突的
-  ADR-0002/0003/0004/0006 已 deprecated，保留的决策见 ADR-0005/0007/0008/0009。
+  ADR-0002/0003/0004/0006 已 deprecated，保留的决策见 ADR-0005/0007/0009。
 - V2 已明确确认的 Ledger Multi-Raft 路线、MySQL Projection Checkpoint、Position B 与保留的
   交易模型见 ADR-0011/0012/0013；V2 总体方向 ADR-0010 为 draft。
+- 2026-12-31 决策记录把目标改为 **256 币对**、256 Partition 一币对一分区，并将 Q8/Q9/Q10/
+  Q11/Q12/Q31/Q32 的方向/原则固化到 ADR-0014 至 ADR-0017；Q30 仍为建议方案（ADR-0018 draft）；
+  ADR-0008 由 ADR-0014 取代并 deprecated。
 - V1/V2 直接冲突/未定义的点登记在 [09-open-questions/conflicts.md](../09-open-questions/conflicts.md)
   与 [v2-open-items.md](../09-open-questions/v2-open-items.md)；未擅自裁决。
 - 若需复核原文，请以文件名与 sha256 为准。
@@ -91,3 +104,4 @@ updated: 2026-12-31
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`。
 - 评审意见 V1：`contract_architecture_review_v1.md`。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`。
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`。

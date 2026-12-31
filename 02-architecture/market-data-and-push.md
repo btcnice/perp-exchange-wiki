@@ -16,7 +16,8 @@ updated: 2026-12-31
 
 逻辑模块：
 
-1. Trade Consumer：消费 Matching Trade Fact；
+1. Trade Consumer：消费 `matching.execution-event`（Trade/OrderLifecycle；Q30 建议，
+   ADR-0018 draft）；Depth 单独消费 `matching.depth`；
 2. Last Price Engine：更新最新成交价、成交量、时间、symbolSequence；
 3. Ticker Aggregator：24h 统计、涨跌幅、成交额等；
 4. Depth Assembler：应用深度快照和增量；
@@ -219,7 +220,7 @@ Push Node 使用。
 Redis 可保存 Push Node 心跳、频道节点分布和控制面元数据，但不要每条行情消息都访问 Redis
 查订阅者。
 
-**NATS 订阅策略**：不要每个 Push Node 订阅全部 500 币对所有行情；本地维护 active channel
+**NATS 订阅策略**：不要每个 Push Node 订阅全部 256 币对所有行情；本地维护 active channel
 集合，通过控制面动态建立/释放 Subject；热门频道可用 queue group 但注意 queue group 是
 「某条消息交给组内一个成员」，不是自动广播给所有有订阅客户端的 Node；跨 Node fan-out 不能
 误用 queue group 导致只有一台 Node 收到。
@@ -254,6 +255,8 @@ replica health；NATS publish/subscribe latency/slow consumer/dropped/reconnect�
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§10、§12、§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §9–§13、§20、§23–§24、§27、§29。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-9、P0-10、P1、§四、§五。

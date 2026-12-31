@@ -80,10 +80,10 @@ V2 §22、§29.1：
 
 ### 5.1 Matching
 
-500 个 symbol = 500 个 Matching Raft Group；每组 3 副本 = 1,500 个逻辑 Raft Node；三台机器逻辑
-可行但 V1.1 建议生产至少 5 台或更多，跨机架/可用区放置；具体节点数由每 Group 订单率、日志
-大小、fsync、快照、CPU/内存压测决定；Leader 均衡、热点币对独立资源/集群；成员变更/扩容/
-迁移由控制面编排。
+256 个 symbol = 256 个 Matching Raft Group；每组 3 副本 = 768 个逻辑 Raft Node；V1.1 针对
+500 币对的「三台/至少 5 台」建议已不适用；具体节点数、故障域/机架/可用区放置、Leader 分布由
+每 Group 订单率、日志大小、fsync、快照、CPU/内存压测决定；Leader 均衡、热点币对独立资源/
+集群；成员变更/扩容/迁移由控制面编排。
 
 ### 5.2 Ledger
 
@@ -98,8 +98,9 @@ V1 评审 P0-10 的容量问题在 V2 仍成立，且新增 Ledger/TDengine/NATS
 
 - Ledger Group 数量、每机 Group 数、CPU/堆/线程/fsync/RocksDB 或存储引擎内存、WAL 策略、
   Snapshot、Leader 分布、故障切换容量；
-- Matching 500 Group 的部署容量、Leader 分布、选主风暴；
-- Kafka 500 symbols vs 256 partitions（ADR-0008）与 V2 Topic 划分、Broker 容量、retention；
+- Matching 256 Group 的部署容量、Leader 分布、选主风暴；
+- Kafka 256 symbols vs 256 partitions 一币对一分区（ADR-0014）与 V2 Topic 划分、Broker 容量、
+  retention；
 - MySQL 逻辑/物理分片、连接池、主从切换半同步 RPO、Projector backlog；
 - TDengine 版本/部署/副本/备份/保留/写入规模；
 - NATS Core/JetStream、集群是否独立、跨可用区；
@@ -121,7 +122,7 @@ V1 评审 P0-10 的容量问题在 V2 仍成立，且新增 Ledger/TDengine/NATS
   TDengine Writer 重启/revision、depth gap 重拉快照、NATS 断线/慢消费者、Push Node 重启、
   WebSocket 重连/私有事件 cursor 补偿；
 - 故障注入：Ledger/Matching Leader、Kafka Broker、MySQL 主从、TDengine、NATS、Redis、Push；
-- 容量：500 Group、Ledger Group 数、5/10 台机器、极端行情、热点币对、1M/5M WS 连接。
+- 容量：256 Group、Ledger Group 数、节点数、极端行情、热点币对、1M/5M WS 连接。
 
 ## 8. 不变量
 
@@ -138,13 +139,15 @@ V1 评审 P0-10 的容量问题在 V2 仍成立，且新增 Ledger/TDengine/NATS
 - V2 是否冻结（Q33）；
 - Ledger Group 数量/拓扑/迁移/节点分布（ADR-0011、V2 §29.1）；
 - Ledger WAL fsync/group commit、Snapshot 周期、RPO/RTO、多 AZ/DR；
-- Matching 500 Group 部署容量、Leader 分布、选主风暴；
+- Matching 256 Group 部署容量、Leader 分布、选主风暴；
 - Kafka Partition/Topic/Broker/Retention；
 - MySQL 历史投影/主从/容量；TDengine/NATS/Redis/Push 的 HA 与容量；
 - 压测/演练排期与验收阈值。
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§10、§12、§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §2、§4、§6、§19、§21–§23、§25–§29。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-10、§五。

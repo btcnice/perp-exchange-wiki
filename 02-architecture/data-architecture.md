@@ -191,6 +191,8 @@ V1.1 §29.4 的建议可作参考，但 V2 中 MySQL/TDengine/Ledger 的保留�
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§10、§12、§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §3、§6.3、§10、§12、§14.6、§21、§22、§23、§25、§29。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-7、P0-8、P1、§四。

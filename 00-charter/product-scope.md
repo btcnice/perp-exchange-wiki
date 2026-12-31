@@ -16,8 +16,8 @@ updated: 2026-12-27
 | 项 | 数值 | 说明 |
 |---|---|---|
 | 注册用户 | 100,000,000 | 目标容量，不等于在线/活跃用户，也未压测证明 |
-| 合约币对 | 500 | 目标上市规模，不代表所有币对流量相同 |
-| 撮合模型 | 每币对一个 JRaft Group | 500 币对对应 500 个 Group；每 Group 3 副本 |
+| 合约币对 | 256 | 2026-12-31 决议更新；原 500 币对目标已过时（ADR-0014） |
+| 撮合模型 | 每币对一个 JRaft Group | 256 币对对应 256 个 Group；每 Group 3 副本（现有规划） |
 
 > 源文档明确标注：这些是目标容量，「不代表已压测通过」，任何容量数字必须经过压测验证，不构成生产性能承诺。
 
@@ -97,4 +97,6 @@ updated: 2026-12-27
 - 评审意见 V1：`contract_architecture_review_v1.md` §0、§二、§三、§五、§六。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §1.1、§1.3、§14、§29.5、§30。
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0（256 币对目标）。
 - 现有 Wiki：`00-charter/README.md`（非目标草案）。

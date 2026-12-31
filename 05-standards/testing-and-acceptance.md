@@ -54,6 +54,47 @@ updated: 2026-12-31
 - NATS 断线、慢消费者、Push Node 重启；
 - WebSocket 重连快照校准，私有事件 cursor 补偿。
 
+## 1.4 2026-12-31 决议验收项（决策记录 §11）
+
+### Kafka 与路由
+
+- 256 个 symbol 均有唯一且稳定的 Partition 映射；
+- OMS、Ledger Publisher、Matching Gateway 使用一致的 symbol 路由配置版本；
+- 同一 symbol 不会因配置更新同时写入旧、新 Partition；
+- Partition Leader/Replica 分布、Broker 容量、热门 symbol 吞吐/积压/消费延迟经过压测和监控。
+
+### Matching Gateway
+
+- 明确 Gateway ACK 对应 Raft committed 还是 StateMachine applied；
+- Kafka Offset 只在规定 ACK 条件满足后提交；
+- Rebalance 后旧 Gateway 被 fencing，不能继续提交旧 Offset；
+- Gateway 崩溃发生在 Raft 提交前、提交后 Apply 前、Apply 后 Offset 提交前，均有恢复测试；
+- 重复命令通过 commandId 幂等，不会重复创建订单或重复撮合。
+
+### Matching Outbox / Event Log
+
+- 选择 StateMachine Outbox 或 committed Raft Log 派生方案；
+- Trade/OrderLifecycle 的 eventId 唯一且确定性（`matchingGroupId+raftIndex+ordinal`）；
+- `symbolSequence` 在同一 symbol 内单调递增；
+- Kafka ACK 后、发布水位推进前崩溃会重发，但下游能幂等；
+- Snapshot 包含订单簿、序号、游标、未发布事件等恢复数据；
+- Snapshot 创建、日志裁剪、未发布事件恢复有故障注入测试。
+
+### Ledger 用户状态
+
+- 同一 userId 的资金、订单、仓位路由到同一 Ledger Group；
+- `userSequence` 只由 Ledger Apply 生成；
+- Trade Fanout 到 Maker/Taker 用户分片有独立幂等键；
+- 跨 Ledger Group 双边结算的中间态、重试、对账和补偿机制明确；
+- 资金费、强平等业务有清晰 cutoff/version/fencing 规则。
+
+### 跨 Topic 与版本
+
+- Trade 和 OrderLifecycle 统一到 `matching.execution-event`，或提供等价单一有序事实流（Q30）；
+- Depth 不进入 Ledger 结算链路；
+- Ledger → Matching 统一 `ledger.matching-command` 并带 orderVersion；
+- 事件 schemaVersion、routeVersion 和兼容升级策略明确。
+
 ## 2. OMS / 订单 / 资金
 
 - 重复 `clientOrderId`；
@@ -82,7 +123,7 @@ updated: 2026-12-31
 - 旧 Leader fencing；
 - 动态新增 Group 部分节点失败；
 - 成交事件发布后重启不丢、不重复结算；
-- 500 Group 的创建、恢复、Leader 分布、心跳、快照、日志 fsync 压测；
+- 256 Group 的创建、恢复、Leader 分布、心跳、快照、日志 fsync 压测；
 - 单节点故障、机架/可用区故障、Leader 切换、旧 Leader fencing；
 - Kafka 重复消费、Offset 回退、Business Apply Offset 连续推进；
 - Raft Commit Index、Applied Index、Business Apply Offset、Kafka Consumer Offset 关系验证；
@@ -100,7 +141,7 @@ updated: 2026-12-31
 - 开仓、平仓、反手、部分成交；
 - 资金费、手续费、已实现盈亏；
 - Account Ledger 与余额对账；
-- 同一 userId 跨 500 币对的事件顺序与 Cross Pool 竞争；
+- 同一 userId 跨 256 币对的事件顺序与 Cross Pool 竞争；
 - 一个用户热点成交、多个用户高并发、DB shard 热点和连接池耗尽；
 - Ledger、Reservation、Position、Cross Pool 和账户余额对账。
 
@@ -124,7 +165,7 @@ updated: 2026-12-31
 - Flink Checkpoint 恢复、Kafka 重放、Redis 版本保护；
 - REST 历史 Kline 与 Redis 当前 Kline 拼接无缺口/无重复；
 - WebSocket 断线重连、快照校准、慢客户端背压、Push Node 扩容；
-- 500 个币对、所有周期、行情突发和头部币对倾斜压测；
+- 256 个币对、所有周期、行情突发和头部币对倾斜压测；
 - WebSocket 1M/5M 连接与重连风暴（评审 §五）。
 
 ## 7. 容量压测报告必须输出（§30.4）
@@ -133,7 +174,7 @@ updated: 2026-12-31
 
 - OMS：API 请求率、订单事务 P50/P95/P99、冻结事务冲突率、Outbox 延迟；
 - Kafka：每 Topic/Partition 吞吐、消息大小、Broker 磁盘/网络、复制延迟、Consumer Lag；
-- JRaft：每 Group 命令率、Commit/Apply 延迟、fsync P99、Leader failover、500 Group 稳态资源；
+- JRaft：每 Group 命令率、Commit/Apply 延迟、fsync P99、Leader failover、256 Group 稳态资源；
 - Settlement：每分片结算 TPS、单用户热点上限、DB 行锁等待、事务 P99、重试率；
 - Risk：Mark 更新到风险快照延迟、受影响仓位数、Cross 用户聚合耗时、全量校验耗时；
 - Liquidation：触发到指令延迟、指令到成交延迟、成交到结算延迟、重试和滑点分布；
@@ -145,26 +186,27 @@ updated: 2026-12-31
 
 评审意见 V1 §五：
 
-- 500 Group、3 副本，5/10 台机器，逐步加负载；测 Group 数对 CPU/内存/GC/fsync 的影响；
+- 256 Group、3 副本，按节点数逐步加负载；测 Group 数对 CPU/内存/GC/fsync 的影响；
 - Kill Leader → 选主 + apply 补齐；Kill 整机 → 所有受影响 Group 选举；
 - Kafka Broker 挂 1 台、2 台；Consumer 重平衡；
 - MySQL 主从切换、半同步退化、旧主隔离；
 - Redis/Flink/Push Node 故障；
 - 极端行情：Mark 价格高频更新、强平风暴、ADL 批量执行；
-- 头号币对流量倾斜、单用户热点成交、同用户跨 500 币对结算；
+- 头号币对流量倾斜、单用户热点成交、同用户跨 256 币对结算；
 - WebSocket 1M/5M 连接与重连风暴。
 
 ## 9. 上线前验收门槛（评审阶段 0）
 
 评审意见 V1 要求开发前先完成：
 
-1. 下单/撤单已合并（ADR-0008）；确定 `commandType` 与 symbol 命令顺序；
-2. 明确 Matching Consumer 与 Raft Leader 的关系；
-3. 设计撮合事件的可恢复发布机制和 fencing；
-4. 确定用户库单一写者（用户串行/用户间并行已由 ADR-0009 决议）；
+1. 下单/撤单已合并（ADR-0014：`ledger.user-command`）；确定 `commandType` 与 symbol 命令顺序；
+2. Matching Gateway 方向已定（ADR-0015）；冻结 ACK/Offset/fencing；
+3. 撮合事件 Outbox/事件 ID 原则已定（ADR-0016）；冻结路线 A/B 与恢复协议；
+4. 用户串行、`userSequence` 只由 Ledger Apply 生成（ADR-0009/0017）；用户库单一写者由
+   V2 Ledger 模型承担（Q21 待冻结确认）；
 5. 补资金费率、复式记账、舍入规则；
 6. 定正式 Risk Tier、强平、ADL、保险基金参数；
-7. 定 NFR/SLO/容量输入，补 500 Group 部署核算。
+7. 定 NFR/SLO/容量输入，补 256 Group 部署核算。
 
 ## 10. 安全与合规测试（待补）
 
@@ -177,6 +219,8 @@ updated: 2026-12-31
 
 ## 11. 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §11、§12、§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §22、§25、§27、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

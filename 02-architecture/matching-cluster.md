@@ -6,10 +6,11 @@ updated: 2026-12-31
 
 # JRaft 撮合集群（Multi-Raft）
 
-> **V2 架构（2026-12-31 同步，待冻结）**：Matching 只接受 Ledger 已批准的 `ORDER_READY` /
-> `CANCEL_READY` / `LIQUIDATION_ORDER_READY` / `ADL_ORDER_READY`，只输出 Trade / OrderLifecycle /
-> Depth，不直接改资金和仓位。V2 采用统一 Matching Gateway 消费 Kafka 并按 symbol 路由到
-> Raft Leader（即 V1 P0-2 的方案 B，待 V2 冻结确认）。每 symbol 一个 JRaft Group 继续保留。
+> **2026-12-31 决议**：目标 256 个币对；256 个 Partition，一币对一分区（ADR-0014）。
+> Matching 只消费 `ledger.matching-command`（`PLACE_ORDER`/`CANCEL_ORDER`/`LIQUIDATION_ORDER`/
+> `REDUCE_ONLY_ORDER`），只输出执行事实/Depth，不直接改资金和仓位；Matching Gateway 按 symbol
+> 路由到 Raft Leader（ADR-0015）。Q30 建议 Trade+OrderLifecycle 统一为
+> `matching.execution-event`（ADR-0018 draft）。每 symbol 一个 JRaft Group 保留。
 > 订单簿与撮合确定性规则见 [../01-domain/orders-and-matching.md](../01-domain/orders-and-matching.md)。
 > Kafka 侧见 [kafka-topics.md](kafka-topics.md)。
 
@@ -38,7 +39,7 @@ Raft 解决的是副本一致性，**不自动解决**业务资金结算、Kafka
 - 一台机器故障时，剩余两台仍可形成多数派；两台故障时，3 副本组无法形成多数派，停止写入；
 - 必须通过 Leader 分布策略避免某台机器承载过多热点币对。
 
-目标规模 500 币对时的部署容量见 [deployment-and-ha.md](deployment-and-ha.md) 与
+目标规模 256 币对时的部署容量见 [deployment-and-ha.md](deployment-and-ha.md) 与
 [../00-charter/capacity-and-slo.md](../00-charter/capacity-and-slo.md)。
 
 ## 3. Group 内部模块
@@ -224,7 +225,14 @@ created_at/published_at。
 - 事件发布后、水位没落盘，Old Leader 和新 Leader 各发一次 → 下游重复；
 - Follower Apply 后也发事件 → 三份重复。
 
-评审建议（**待拍板，尚未裁决**）：
+**2026-12-31 决策（ADR-0016）**：Raft 已提交的撮合日志是撮合事实权威来源；
+`eventId = matchingGroupId + raftIndex + ordinal`；StateMachine Outbox（路线 A）或从 committed
+Raft Log 派生事件（路线 B）二选一；Publisher 按 `raftIndex+ordinal` 发布，Kafka ACK 后推进
+持久化发布水位；至少一次 + eventId 幂等；Snapshot 至少包含订单簿、symbolSequence、Raft
+Index/Term、未发布事件/发布水位、命令幂等记录。路线 A/B、日志裁剪/发布水位/故障注入协议
+仍待冻结。
+
+评审意见 V1 P0-4 的原始建议（保留上下文）：
 
 - 事件（至少 `tradeId, eventId, payload, sourceIndex`）作为状态机的确定性输出；
   发布水位 `publishedRaftIndex` 进入 Snapshot；只有 Leader 的 Publisher 发布；
@@ -233,39 +241,32 @@ created_at/published_at。
 - 旧 Leader 发布必须带 epoch，下游做 fencing；
 - 必须做故障注入测试：Apply 后崩溃、发布后崩溃、Snapshot 恢复后重发。
 
-## 9. Matching 输入/输出与 Matching Gateway（V2）
+## 9. Matching 输入/输出与 Matching Gateway（2026-12-31 决议）
 
-V2 §8.2 Matching 输入：
+**输入（Ledger → Matching）**：统一 `ledger.matching-command`，Key=`symbol`，命令类型包括
+`PLACE_ORDER`、`CANCEL_ORDER`、`LIQUIDATION_ORDER`、`REDUCE_ONLY_ORDER`；命令携带 commandId、
+userId、symbol、orderId、ledgerGroupId、ledgerIndex、userSequence、orderVersion/
+expectedOrderVersion、routeVersion。
 
-- `ORDER_READY`：Ledger 已冻结并批准；
-- `CANCEL_READY`：Ledger 已记录撤单请求；
-- `LIQUIDATION_ORDER_READY` / `ADL_ORDER_READY`：Ledger 已确认仓位、数量和 fencing；
-- Config activation / trading halt 等受控命令。
+**输出**：Q30 建议统一 `matching.execution-event`（Key=symbol，Trade + OrderLifecycle；
+ADR-0018 draft）；`matching.depth` 独立，仅行情。V2 §8.3 的事件类型（TRADE、ORDER_ACCEPTED/
+REJECTED、ORDER_CANCELED/CANCEL_REJECTED、ORDER_EXPIRED、IOC_REMAINDER_CANCELED）根据 Q30
+建议归入执行事件流或 depth；最终 Topic 决议待定。
 
-V2 §8.3 Matching 输出：
+**Matching Gateway（Q10，ADR-0015）**：Kafka Consumer 不直接承担 JRaft Leader 角色；
+Gateway 消费 `ledger.matching-command`，按 symbol 路由到目标 JRaft Group，管理提交、确认和
+Offset；JRaft Leader 负责 Raft 提交/Apply；Follower 复制。Gateway 校验 routeVersion/symbol
+映射；Consumer generation/assignment epoch 或等价租约/fencing；旧 Consumer 失去分区后不得
+推进 Offset；命令带 commandId，Matching 幂等/版本校验。
 
-- `TRADE`：成交事实，必须可靠持久化；
-- `ORDER_ACCEPTED` / `ORDER_REJECTED`；
-- `ORDER_CANCELED` / `CANCEL_REJECTED`；
-- `ORDER_EXPIRED` / `IOC_REMAINDER_CANCELED`；
-- `DEPTH_SNAPSHOT` / `DEPTH_DELTA`。
+**Command/event ID（Q11，ADR-0016）**：Matching 事件
+`eventId = matchingGroupId + raftIndex + ordinal`；Order state 通过 eventId、orderId、
+orderVersion、symbolSequence、累计成交量协调；`matching.execution-event`/`matching.depth`
+的最终 Schema 与 Q30 一起冻结。
 
-V2 §8.4：Ledger Order State 与 Matching Order State 是两个关联状态；通过 eventId、orderId、
-orderVersion、symbolSequence 和成交累计量协调，不能用一个字符串让两个服务各自更新。
-
-**消费方式**：V2 §4 采用 Matching Gateway 统一消费 `ORDER_READY` 等命令，再按 symbol 路由到
-对应 Raft Group。这相当于 V1 评审 P0-2 的方案 B：网关消费所有 command partition，Leader 切换
-时由网关重试。V2 仍需补：
-
-- Offset 从 Raft 状态机的 Business Apply Offset 恢复；
-- Consumer 提交 Offset 只在 Apply 之后；
-- 旧 Leader 被 fencing；
-- 分区重分配和 Leader 切换不产生重复 apply。
-
-> Q10 在 V1 中为 open；V2 选择了 Matching Gateway 方向，但 V2 自身「待冻结」，因此暂记为
-> **V2 采用方案 B，待冻结确认**。256 个 Partition 下多 symbol 共用分区的问题，由 Matching
-> Gateway 按 symbol 路由解决，但 Consumer/Offset/Fencing 细节仍需实现设计。
-> 详见 [../09-open-questions/conflicts.md](../09-open-questions/conflicts.md) Q10。
+**仍待冻结**：Gateway ACK 精确语义（Raft committed 还是 Apply）、Offset 提交时机、租约/
+fencing；多 Ledger Group 向同一 symbol 汇聚的发布顺序/重试/幂等；Outbox 路线 A/B；
+Q30 最终 Topic 决议。详见 ADR-0015/0016/0018 与 [../09-open-questions/conflicts.md](../09-open-questions/conflicts.md)。
 
 ## 10. 故障恢复与动态新增 Group
 
@@ -289,36 +290,39 @@ Leader 崩溃恢复、旧 Leader 隔离和待发布事件重建见
 
 - P0-8：BigDecimal 统一精度、禁止外部时间/随机数、稳定排序；
 - P1：`tradeId` / `eventId` 应由 `symbol + raftIndex + 子序号` 确定性生成，或由上游确定性分配；
-- P1：状态机 eventId 去重集合、Snapshot 后裁剪、按业务水位清理，避免 500 Group / 1 亿用户
+- P1：状态机 eventId 去重集合、Snapshot 后裁剪、按业务水位清理，避免 256 Group / 1 亿用户
   下撑爆内存；
-- P1：每 Group 存储引擎选型（RocksDBLogStorage vs 分段日志）、500 Group 部署容量、
+- P1：每 Group 存储引擎选型（RocksDBLogStorage vs 分段日志）、256 Group 部署容量、
   Leader 分布、Snapshot/InstallSnapshot、Leader 切换发布 fencing；
 - P1：撮合性能（事件批处理、订单簿结构、撤单 O(1)、GC）。
 
 ## 12. 容量与压测要求
 
-架构基线 §21.5：500 币对 = 500 Group，每组 3 副本 = 1,500 逻辑 Raft Node；三台机器逻辑上可行，
-但生产建议先按多故障域部署至少 5 台或更多撮合节点，具体节点数由每 Group 订单率、日志大小、
-fsync 延迟、快照、CPU 和内存压测决定。必须至少测量：单 Group 峰值命令率、平均/最大订单簿深度、
+架构基线 §21.5（历史 500 币对）与 2026-12-31 决议（256 币对）：256 币对 = 256 个 Matching
+Group，每组 3 副本 = 768 个逻辑 Raft Node；V1.1 的「三台/至少 5 台」建议不再直接适用，具体
+节点数/故障域由每 Group 订单率、日志大小、fsync 延迟、快照、CPU 和内存压测决定。必须至少
+测量：单 Group 峰值命令率、平均/最大订单簿深度、
 每条 Raft 日志大小、批量 Apply 大小、磁盘 fsync P99、复制 RTT、快照耗时、Leader 变更恢复时间、
 单进程可稳定承载的 Group 数量。
 
 ## 13. 待决策
 
 - Kafka Consumer 与 Raft Leader 关系（A/B）；
-- 500 symbol 与 Kafka partition 映射；
+- Matching Gateway 的 ACK/Offset/fencing 细节（Q10，方向已确定）；
 - 撮合事件 Outbox 与 Raft 日志/Snapshot 的原子恢复方案；
 - 业务事件 ID 确定性生成；
 - 幂等状态清理/快照裁剪；
 - Group 存储引擎、GroupManager 实现、成员变更流程；
-- 500 Group 部署容量、Leader 分布、选主风暴保护；
+- 256 Group 部署容量、Leader 分布、选主风暴保护；
 - 待发布事件与 fencing 的最终协议。
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§10、§12、§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §5、§8、§9、§19、§25、§27.4、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §5.3–§5.4、§6、§7、§8、§13.2、§15.3、§16、§21.5、§30.3。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-2、P0-3、P0-4、P1、§四。
-- 用户决议：2026-12-27（Q8/Q9，ADR-0008；Q9 采用 256 分区）。
+- 用户决议：2026-12-27（ADR-0008，已由 ADR-0014 取代）；2026-12-31（ADR-0014/0015/0016/0017/0018）。

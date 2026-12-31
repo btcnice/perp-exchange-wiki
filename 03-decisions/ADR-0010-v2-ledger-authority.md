@@ -9,7 +9,9 @@ adr: ADR-0010
 
 > **状态说明**：V2 源文档标注为「V2.0 架构重构稿（待业务决策冻结）」。本 ADR 记录该重构方向，
 > 保持 **draft**；在 V2 冻结前不得作为开发依据。V2 中已明确确认的子项另见 ADR-0011 /
-> ADR-0012 / ADR-0013。
+> ADR-0012 / ADR-0013；2026-12-31 的 Q8/Q9/Q10/Q11/Q12/Q30/Q31/Q32 决议见
+> ADR-0014 至 ADR-0018（其中 ADR-0018 为 Q30 建议，仍 draft）。目标规模已从 500 币对改为
+> 256 币对（ADR-0014）。
 
 ## Context
 
@@ -72,5 +74,7 @@ V2.0 重构稿提出新的权威边界：
 
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §1–§5、§6、§9–§13、§19–§23、§25、§30。
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§14。
 - 用户更新：2026-12-31（要求同步 V2 架构设计）。
-- 相关：ADR-0002/0003/0004/0006（deprecated）、ADR-0005、ADR-0007、ADR-0008、ADR-0009。
+- 相关：ADR-0002/0003/0004/0006/0008（deprecated）、ADR-0005、ADR-0007、ADR-0009、ADR-0014 至 ADR-0018。

@@ -6,12 +6,14 @@ updated: 2026-12-27
 
 # 评审意见 V1 · P0 问题清单
 
-> 评审结论：作为工程基线很扎实，但还不能据此判断「能扛住 1 亿用户、500 币对的高并发
-> 高可用」；以下 P0 必须先补，之后才能谈容量。**本页不裁决**，只整理问题、影响和评审建议。
+> 评审结论（评审时目标为 500 币对；2026-12-31 目标已改为 256 币对，ADR-0014）：作为工程基线
+> 很扎实，但还不能据此判断「能扛住 1 亿用户、500 币对的高并发高可用」；以下 P0 必须先补，
+> 之后才能谈容量。**本页不裁决**，只整理问题、影响和评审建议。
 
 ## P0-1 下单和撤单分成两个 Kafka Topic，破坏同币对顺序
 
-**状态：已关闭（2026-12-27，ADR-0008：合并为同一命令流）。**
+**状态：已关闭（2026-12-27 ADR-0008 合并方向；2026-12-31 由 ADR-0014 细化为
+`ledger.user-command`）。**
 
 - 源文档：§5.2 把 `contract-order` 与 `contract-order-cancel` 分开，只说明「需协调顺序」。
 - 问题：Kafka 只能保证分区内有序，跨 Topic 无顺序；同一币对的下单/撤单可能被不同消费者以
@@ -33,8 +35,9 @@ updated: 2026-12-27
 
 ## P0-3 128 个 Partition 和 500 个 symbol 对不上
 
-**状态：部分关闭（2026-12-27，ADR-0008：订单入口采用 256 个 Partition）。**
-256 仍小于 500，多个 symbol 会共用 Partition；评审 P0-2/Q10 的 Consumer/Leader 关系仍需解决。
+**状态：已关闭方向（2026-12-31，ADR-0014/ADR-0015）：目标改为 256 币对、256 Partition、
+一币对一分区；采用 Matching Gateway。** 评审原 128 vs 500 的问题为历史；Gateway ACK/Offset/
+fencing 仍待冻结（Q10 剩余）。
 
 - 源文档：§5.3 建议订单入口 128 个 Partition；§21 目标 500 币对。
 - 问题：一个 partition 会有多个 symbol；不同 symbol 可能属于不同 Raft Group/Leader；
@@ -125,10 +128,11 @@ Ledger Funding Settlement；公式、周期、上下限、账务口径仍待确�
 多 AZ/DR 仍待压测与演练；仍 open。**
 
 - 源文档：§21.5 说 3 台逻辑可行，但生产建议至少 5 台或更多；没有给出：
-  - 500 Group × 3 副本 = 1,500 逻辑 Node 的 CPU、堆、线程、fsync、RocksDB 内存核算；
+  - 256 Group × 3 副本 = 768 逻辑 Node 的 CPU、堆、线程、fsync、RocksDB 内存核算
+    （目标已从 500 改为 256，ADR-0014）；
   - 单机 Group 数上限、每 Group 的 WAL fsync、aggregate batch、Snapshot；
   - 每台机器 Leader 分布、故障切换后剩余容量、leader 选举风暴保护；
-  - Kafka 500 symbols vs 256 partitions（已决定 256，见 ADR-0008）、Broker 容量、retention；
+  - Kafka 256 symbols vs 256 partitions 一币对一分区（ADR-0014）、Broker 容量、retention；
   - MySQL 逻辑分片、物理库数、连接池、主从切换半同步的 RPO；
   - 多 AZ/多机房、Redis/Push/Flink 的 HA、RTO/RPO、灾备。
 - 评审结论：现在只能称为「逻辑架构」，不能称为「已验证的高并发高可用系统」；必须先补

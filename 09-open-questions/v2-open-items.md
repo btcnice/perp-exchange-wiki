@@ -11,6 +11,10 @@ updated: 2026-12-31
 > 已明确确认的子项：Ledger Multi-Raft 路线 A（ADR-0011）、MySQL Projection Checkpoint 进
 > 状态机/Snapshot（ADR-0011）、Position B（ADR-0012）、继续支持 Hedge/Cross/Isolated
 > （ADR-0013）。
+> **2026-12-31 追加**：Q8/Q9/Q10/Q11/Q12/Q30/Q31/Q32 决议见 ADR-0014 至 ADR-0018；其中
+> 用户命令流/256 币对一币对一分区、Matching Gateway、Matching eventId/Outbox 原则、
+> userSequence 由 Ledger Apply 生成已确定方向/原则；Q30 `matching.execution-event` 仍为建议。
+> 本页 V2 §29 的其余参数/协议仍 open。
 
 ## 0. 最高优先级：V2 架构冻结（Q33）
 
@@ -72,7 +76,7 @@ ADR-0002/0003/0004/0006 已 deprecated。冻结后需逐篇评审/更新 approve
 ## 6. 容量和运维（V2 §29.6）
 
 27. 1 亿注册用户下 DAU、峰值在线、峰值下单 TPS、峰值成交 TPS、峰值 WS 连接数？
-28. 500 币对成交分布是否高度倾斜？BTC/ETH 预计占比？
+28. 256 币对成交分布是否高度倾斜？BTC/ETH 预计占比？（V2 原文写 500；2026-12-31 目标已改为 256，ADR-0014）
 29. 交易历史、账本、订单、成交、Kline 的保存年限和合规要求？
 30. 目标 RPO/RTO、可用区容灾和跨地域容灾要求？
 
@@ -83,11 +87,13 @@ ADR-0002/0003/0004/0006 已 deprecated。冻结后需逐篇评审/更新 approve
 - V2 §29.4 的 Kline/Flink/TDengine/NATS 是新增项，关联 Q6/Q30 与 ADR-0006（deprecated）；
 - V2 §29.5 的清算/ADL/保险基金口径扩展 Q15；
 - V2 §29.6 的容量/SLO 关联 Q7/Q16；
-- V2 §29.1 的用户顺序项（源文档第 5 条、本页第 6 项）与 ADR-0009 相关，需确认是否要全事件
-  类型全局串行。
+- V2 §29.1 的用户顺序项（源文档第 5 条、本页第 6 项）：ADR-0017 已明确 `userSequence` 只由
+  Ledger Apply 生成；是否要全事件类型全局串行、跨 Topic 业务屏障仍待定义。
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §29。
-- 相关 ADR：ADR-0009、ADR-0010、ADR-0011、ADR-0012、ADR-0013。
+- 相关 ADR：ADR-0009、ADR-0010、ADR-0011、ADR-0012、ADR-0013、ADR-0014、ADR-0015、ADR-0016、ADR-0017、ADR-0018。

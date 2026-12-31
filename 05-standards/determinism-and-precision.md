@@ -38,12 +38,15 @@ Follower 也会 Apply，因此确定性不是 Leader 的实现细节，而是所
 ## 2. 事件 ID / tradeId
 
 - 订单事件、成交事件、结算事件需要稳定 eventId / 业务幂等键和来源位点（V1.1 §1.3）；
-- V2 envelope 的 eventId 示例仍为 `"uuid"`；V2 未明确确定性生成规则；
+- **Matching 事件**：2026-12-31 决议确定
+  `eventId = matchingGroupId + raftIndex + ordinal`（ADR-0016）；`ordinal` 是同一 Raft Apply
+  中事件的确定性序号；
+- V2 envelope 的 eventId 示例仍为 `"uuid"`；Ledger/其他事件 ID 的最终规则仍需确认；
 - 评审意见 V1 P1 指出：`tradeId` / `eventId` 若在 `onApply` 中用 UUID/当前时间生成，主备会
-  不一致；应由 `symbol + raftIndex + 子序号` 确定性生成，或由上游确定性分配；
+  不一致；仍应避免把 UUID/当前时间写入状态机输出；
 - V2 的 Ledger 事件还需要 ledgerShard/ledgerIndex/aggregateVersion、Matching 事件需要
-  raftIndex/symbolSequence 等位点；
-- 最终生成规则未定。**在拍板前，不应把 UUID/当前时间写入状态机输出。**
+  raftIndex/symbolSequence 等位点；`userSequence` 只由 Ledger Apply 生成（ADR-0017）；
+- **在拍板前，不应把 UUID/当前时间写入状态机输出。**
 
 ## 3. 数值与精度
 
@@ -91,7 +94,8 @@ Follower 也会 Apply，因此确定性不是 Leader 的实现细节，而是所
 
 ## 7. 待决策
 
-- eventId/tradeId 确定性生成规则；
+- Ledger/其他事件 eventId 的确定性生成规则（Matching 已确定
+  `matchingGroupId+raftIndex+ordinal`）；
 - 各业务舍入方向与舍入残差账户；
 - 中间精度与合约乘数；
 - 幂等状态清理/快照裁剪；
@@ -99,6 +103,8 @@ Follower 也会 Apply，因此确定性不是 Leader 的实现细节，而是所
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §5、§6、§8、§12。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §6.5、§10.3、§14.2、§14.3、§14.5、§22、§25、§26。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

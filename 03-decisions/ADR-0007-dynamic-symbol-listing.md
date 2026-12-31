@@ -52,9 +52,10 @@ adr: ADR-0007
   需另行确认；在此之前相关文档保持 draft；
 - 正式 Symbol Config、Risk Tier、Fee Config 仍是待确认参数；
 - 12 个币对规则的 qty_step、ADA 精度、合约乘数等仍需核实；
-- Kafka Partition 数、Group 数、存储/压测容量仍未定；
-- 订单入口分区数已由 ADR-0008 定为 256；评审 P0-3 的 256<500 多 symbol 共用分区与 Q10
-  Consumer/Leader 关系仍需解决；P0-10 的容量/多 AZ 问题仍需解决。
+- 目标已由 ADR-0014 改为 256 币对/256 Partition 一币对一分区；Matching 路由由 Matching
+  Gateway 承担（ADR-0015）。Broker/副本/Leader 布局、Group 数、存储/压测容量仍需确定；
+- Q10 的 Gateway ACK/Offset/fencing、Q11 的 Outbox 路线 A/B、Q30 的最终 Topic 决议仍待冻结；
+  P0-10 的容量/多 AZ 问题仍需解决。
 
 ## 来源
 

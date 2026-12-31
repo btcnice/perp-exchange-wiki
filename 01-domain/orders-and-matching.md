@@ -6,10 +6,11 @@ updated: 2026-12-31
 
 # 订单与撮合（Orders & Matching）
 
-> **V2 架构（2026-12-31 同步，待冻结）**：OMS 只接收请求并生成 OrderIntent；Ledger 校验、
-> 冻结并产生 OrderReady 后，Matching 才能撮合。Matching 只决定成交事实，不直接改资金/仓位。
-> 成交后由 Ledger Apply 结算。V1.1 的 OMS 本地冻结模型已被 V2 取代。
-> V2 的 Topic 划分与已批准的 Q8（下单/撤单合并命令流）存在冲突，见 Q31/Q32。
+> **2026-12-31 决议**：目标 256 币对/256 Partition 一币对一分区；OMS→Ledger 统一
+> `ledger.user-command`，Ledger→Matching 统一 `ledger.matching-command`；Matching Gateway；
+> Matching 事件 `eventId=matchingGroupId+raftIndex+ordinal`；Q30 建议 Trade+OrderLifecycle
+> 统一 `matching.execution-event`（ADR-0018 draft）。Matching 只决定成交事实，不直接改资金/
+> 仓位；成交后由 Ledger Apply 结算。
 
 ## 1. 目标
 
@@ -58,8 +59,8 @@ positionId。
 1. 客户端提交 `NewOrderRequest`；
 2. Gateway 鉴权、限流、协议字段校验；
 3. OMS 校验 symbol、基础精度格式、clientOrderId 是否重复（入口层幂等保护）；
-4. OMS 生成 `OrderIntent`，写入可靠 Outbox 或 Kafka Producer 事务边界，发送
-   `ledger.order-intent` / V2 §19 的 `order.intent`；
+4. OMS 生成 OrderIntent/命令，写入可靠 Outbox 或 Kafka Producer 事务边界，发送
+   `ledger.user-command`（Key=userId；下单/撤单同一 Topic）；
 5. 此时订单处于 `PENDING_LEDGER`，不能返回「已进入撮合」，可返回已受理/处理中。
 
 ### 阶段 B：Ledger 校验并冻结
@@ -74,19 +75,21 @@ Ledger 按 userId 路由：
 6. 同一次 Ledger Apply 原子执行：available → hold/reservation；建立订单；增加订单版本；
    写 Ledger Entry；生成 `ORDER_READY` Outbox；
 7. Apply 成功后订单状态变为 `READY_TO_ROUTE`；
-8. Ledger Event Publisher 发布 `ledger.order-ready`。
+8. Ledger Event Publisher 发布 `ledger.matching-command`（Key=symbol；下单/撤单/强平统一）。
 
 原子不变量：如果 Ledger 没有成功建立 reservation，不能存在可被 Matching 消费的 ORDER_READY；
 如果 ORDER_READY 已发布，Ledger 必须能通过 Snapshot/Log 恢复出对应冻结和订单。
 
 ### 阶段 C：撮合
 
-1. Matching Gateway 消费 ORDER_READY；
+1. Matching Gateway 消费 `ledger.matching-command`（`PLACE_ORDER`/`CANCEL_ORDER`/
+   `LIQUIDATION_ORDER`/`REDUCE_ONLY_ORDER`）；
 2. 按 symbol 路由到 JRaft Group；
 3. Matching 提交 Raft 命令，状态机 Apply：入簿/立即成交/拒绝/IOC 剩余取消等；
-4. Matching 生成有序的 OrderLifecycle、Trade、Depth 事件；
+4. Matching 生成有序的 Trade、OrderLifecycle、Depth 事件；Q30 建议 Trade+OrderLifecycle
+   统一为 `matching.execution-event`（ADR-0018 draft）；
 5. 事件必须写入与 Raft 可恢复关联的持久化 Outbox/事件日志，不能只留在 Leader 内存；
-6. Event Publisher 发布 `matching.trade`、`matching.order-lifecycle`、`matching.depth`。
+6. Event Publisher 发布执行事实（建议 `matching.execution-event`）与 `matching.depth`。
 
 ### 阶段 D：Ledger 结算
 
@@ -165,16 +168,18 @@ Matching 输出（V2 §8.3）：
 分开定义 Schema。Matching 的 depth snapshot API 与 delta sequence 在 Leader 切换后的连续性
 仍需实现阶段确认（V2 §9.1）。
 
-## 8. Topic 冲突（Q31/Q32）
+## 8. 命令流与 Topic 决议（2026-12-31）
 
-V2 §19 的 Topic 规划：
+- OMS → Ledger：统一 `ledger.user-command`（Key=userId），`NEW_ORDER`/`CANCEL_ORDER`；
+  下单/撤单不再分 Topic（ADR-0014）；
+- Ledger → Matching：统一 `ledger.matching-command`（Key=symbol），`PLACE_ORDER`/
+  `CANCEL_ORDER`/`LIQUIDATION_ORDER`/`REDUCE_ONLY_ORDER`（ADR-0015）；
+- Matching Gateway 消费命令并按 symbol 路由到 JRaft Group；ACK/Offset/fencing 仍待冻结；
+- Q30 建议 Trade+OrderLifecycle 统一 `matching.execution-event`（ADR-0018 draft）；
+- 多 OMS 入口排序、多 Ledger Group 汇聚顺序、Q30 最终 Topic 决议仍是开放项。
 
-- `order.intent`、`order.cancel-intent` 分别由 OMS 发往 Ledger；
-- `ledger.order-ready`、`ledger.cancel-ready` 分别由 Ledger 发往 Matching。
-
-这与 2026-12-27 用户决议 Q8（ADR-0008：下单/撤单合并为同一命令流）不一致。并且
-Ledger→Matching 的 OrderReady/CancelReady 分属不同 Topic 时，同 symbol 的顺序如何保证
-仍需设计。两项均登记为 Q31/Q32，未擅自裁决。
+> 旧 V2 的 `order.intent`/`order.cancel-intent`、`ledger.order-ready`/`ledger.cancel-ready`
+> 拆分方案已被取代（Q8/Q31/Q32 方向已定）。
 
 ## 9. 活动挂单限制
 
@@ -209,20 +214,23 @@ Ledger 管理；是否保留 200 笔限制、如何计数、条件单是否计�
 ## 12. 待决策
 
 - V2 是否冻结（Q33）；
-- V2 Topic 划分 vs Q8（Q31）、OrderReady/CancelReady 跨 Topic 顺序（Q32）；
+- 多 OMS 入口排序协议（Q8 剩余）、Gateway ACK/Offset/fencing（Q10 剩余）；
+- Q30 `matching.execution-event` 最终 Topic 决议；
 - 订单状态机最终状态与两个状态机的映射；
 - 订单类型全集、STP、改单/批量操作（V1.1 产品缺口）；
 - 200 笔活动挂单限制是否保留；
 - 新开仓默认是创建新 positionId 还是显式追加；
 - 市价保护参考价、IOC/FOK/PostOnly 精确语义；
-- 事件 ID 确定性；
+- Ledger/其他事件 ID 确定性（Matching 已确定）；
 - 订单查询强一致/投影延迟。
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§10、§12、§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §2.2–§2.3、§5、§7、§8、§9、§14.3、§19、§29.2–§29.3。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §4、§8、§12.4（历史背景）。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-1、P0-4、P1、§三。
-- 用户决议：2026-12-27（Q8/Q9，ADR-0008；Q12，ADR-0009）。
+- 用户决议：2026-12-27（ADR-0008/0009）；2026-12-31（ADR-0014/0015/0016/0017/0018）。

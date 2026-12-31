@@ -25,7 +25,7 @@ updated: 2026-12-31
 8. **Market Data**：Trade/Depth、Last/Ticker、Index/Mark/Funding；
 9. **TDengine Kline**：Trade/Index/Mark 三类 Kline，迟到修正和历史 REST；
 10. **NATS + WebSocket**：行情广播、私有频道、快照/补偿、背压；
-11. **容量与故障演练**：先单用户正确性，再多 shard，再 500 symbol 和目标连接数压测。
+11. **容量与故障演练**：先单用户正确性，再多 shard，再 256 symbol 和目标连接数压测。
 
 ## 2. 前置条件
 
@@ -33,7 +33,8 @@ updated: 2026-12-31
 - V2 §29 的 Ledger 核心决策（Group 数量/持久化/MySQL 投影/用户顺序/故障恢复）；
 - Position B（ADR-0012）字段与 API 契约；
 - Ledger Multi-Raft/Projection Checkpoint（ADR-0011）实现方案；
-- Q31/Q32：V2 Topic 划分与 Q8 合并命令流的冲突；
+- Q8/Q9/Q31/Q32 方向已定（ADR-0014/0015）；Q30 `matching.execution-event` 最终 Topic 待定；
+- Gateway ACK/Offset/fencing、Outbox 路线 A/B、多 Ledger Group 汇聚顺序、跨 Topic 业务屏障；
 - 资金费率、复式记账、舍入、强平/ADL/保险基金参数（Q4/Q13/Q14/Q15）仍需补齐。
 
 ## 3. 与 V1.1 实施顺序的关系
@@ -41,7 +42,7 @@ updated: 2026-12-31
 - V1.1 的 `v1-implementation.md` 描述的是 MySQL 权威 + OMS 冻结 + 独立 Settlement + Flink
   Kline 的方案，已被 V2 取代；保留为历史。
 - 评审意见 V1 的修正路线（`review-remediation.md`）仍有参考价值，但需按 V2 重新映射：
-  - Q8/Q9/Q12 已由 ADR-0008/0009 记录；
+  - Q8/Q9/Q31/Q32 已由 ADR-0014/0015 记录；Q12 由 ADR-0009/0017 记录；
   - Matching 的 Q10、撮合 Outbox Q11 等需在 V2 语境下重新确认；
   - 复式记账/舍入/资金费率/容量等 P0 仍在 V2 §29 中。
 
@@ -53,6 +54,8 @@ V2 §27.4 测试清单、V2 §27.5 容量报告、评审意见 V1 的阶段 0/1/
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §11、§12、§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §27、§28、§29、§30。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

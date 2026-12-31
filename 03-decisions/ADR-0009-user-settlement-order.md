@@ -7,9 +7,10 @@ adr: ADR-0009
 
 # ADR-0009: 用户结算顺序：按用户串行、用户间并行
 
-> **V2 状态：继续有效。** V2 原则 #7、§6.4 要求同一用户跨币对共享 Cross Pool 由同一 Ledger
-> 分片/用户序列串行，不同用户并行；与 ADR-0009 一致。V2 §29.1 第 5 条仍询问订单/成交/资金费/
-> 强平事件是否全部全局串行、以及跨 Kafka Topic 的合流机制，属 V2 open 项（见 V2-open-items）。
+> **V2 状态：继续有效，并由 ADR-0017 细化。** 2026-12-31 决议明确：`userSequence` 只由 Ledger
+> StateMachine 在 Apply 时生成；同一用户状态同 Ledger Raft Group 串行；跨 Topic 业务先后需
+> 业务屏障/cutoff，不能仅凭 Kafka Offset 推导。用户串行、用户间并行、不额外引入跨币对全局
+> Sequencer 的原则保留。
 
 ## Context
 
@@ -51,8 +52,10 @@ adr: ADR-0009
 
 ## 来源
 
-- 用户决议：2026-12-27（Q12）。
+- 用户决议：2026-12-27（Q12）；2026-12-31（ADR-0017 细化 `userSequence`）。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
   §9、§14.3。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-5、P1。
-- [ADR-0004](ADR-0004-userid-sharded-settlement.md)。
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §6。
+- [ADR-0004](ADR-0004-userid-sharded-settlement.md)、[ADR-0017](ADR-0017-user-sequence.md)。

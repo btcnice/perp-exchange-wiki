@@ -128,6 +128,10 @@ ConfigVersionActivated
 ```
 
 命令是请求/意图；Event 是状态机 Apply 后确定的结果，命令不可直接当成成功事实。
+**2026-12-31 决议（ADR-0017）**：`userSequence` 只由 Ledger StateMachine 在 Apply 时生成；
+同一用户的可用余额、冻结、订单、仓位、保证金、Cross 风险、幂等记录与 userSequence 由同一
+Ledger Raft Group 串行 Apply；跨 Topic 业务先后需业务屏障/cutoff，不能仅凭 Kafka Offset
+推导。
 
 `OrderIntentAccepted` 在单次 Apply 中必须同时完成（V2 §6.5）：
 
@@ -214,6 +218,8 @@ Offset（若投影事件通过 Kafka）。这些水位不是同一命名空间�
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§10、§12、§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §1.3、§3、§6、§14、§21、§22、§25、§29、§30。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-7、P0-8、P1。

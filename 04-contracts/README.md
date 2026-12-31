@@ -8,16 +8,16 @@ updated: 2026-12-31
 
 接口、事件 schema、错误码的唯一文档。
 
-> **V2 架构（2026-12-31 同步，待冻结）**：V2 的 Kafka Topic（`order.intent`、
-> `ledger.order-ready`、`matching.trade` 等）、NATS Subject、REST/WS 协议已进入本目录。
-> Topic 划分与 Q8 决议冲突见 Q31/Q32；合同、字段、错误码仍需冻结。
+> **2026-12-31 决议**：目标 256 币对/256 Partition 一币对一分区；OMS→Ledger 统一
+> `ledger.user-command`，Ledger→Matching 统一 `ledger.matching-command`；Matching Gateway；
+> Q30 建议 `matching.execution-event`（ADR-0018 draft）。合同、字段、错误码仍需冻结。
 
 ## 文档索引
 
 | 文档 | 内容 | 状态 |
 |---|---|---|
-| [event-schema.md](event-schema.md) | V2 envelope、OrderIntent/OrderReady、Trade/Posting、Depth、Kline、幂等键 | draft |
-| [order-command.md](order-command.md) | 订单请求字段、Hedge 语义、OrderIntent/CancelIntent、API 路径 | draft |
+| [event-schema.md](event-schema.md) | V2 envelope、`ledger.user-command`、`ledger.matching-command`、执行事件/Posting、Depth、Kline、幂等键 | draft |
+| [order-command.md](order-command.md) | 订单请求字段、Hedge 语义、命令流、API 路径 | draft |
 | [rest-and-websocket.md](rest-and-websocket.md) | V2 交易/行情 REST、WS 频道、NATS Subject、重连/cursor | draft |
 | [error-codes.md](error-codes.md) | 错误码/拒绝原因（尚未定义，整理错误类别） | draft |
 
@@ -35,18 +35,20 @@ updated: 2026-12-31
 ## 待定义
 
 - V2 是否冻结（Q33）；
-- Kafka Topic 划分与 Q8/Q31/Q32；
+- Q30 `matching.execution-event` 最终 Topic 决议；
+- 多 OMS 入口排序、Gateway ACK/Offset/fencing、多 Ledger Group 汇聚顺序；
 - 事件 envelope 最终字段与版本兼容；
-- 事件 ID 确定性生成；
+- Ledger/其他事件 ID 的最终规则（Matching 已确定 eventId 公式）；
 - 事件类型全集与 payload schema；
 - 订单/账户私有 REST 与 WebSocket API；
 - 错误码表（含可重试/不可重试）；
 - 字段废弃/兼容流程；
-- `matching.trade` / `contract-settlement` 的 key 与 fan-out；
 - NATS Core/JetStream 与私有事件重放。
 
 ## 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §0–§14。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §5、§7、§8、§9、§12、§15、§19、§20、§24、§25。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

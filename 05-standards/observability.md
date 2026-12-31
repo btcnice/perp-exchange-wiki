@@ -114,7 +114,7 @@ updated: 2026-12-31
 - SLO/RTO/RPO 定义；
 - 端到端压测报告（不要只给 TPS）；
 - 故障注入：Raft Leader、Kafka Broker、MySQL 主从、Redis、Flink、Push；
-- 压测场景：500 币对、头部币对倾斜、极端行情、强平风暴、WebSocket 重连风暴；
+- 压测场景：256 币对、头部币对倾斜、极端行情、强平风暴、WebSocket 重连风暴；
 - 多 AZ/DR、备份恢复、数据归档；
 - 告警：水位、lag、fsync、快照、leader 变更、资金不平、风险延迟。
 
@@ -136,6 +136,8 @@ updated: 2026-12-31
 
 ## 7. 来源
 
+- 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
+  §10、§11、§12。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §22.4、§27、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
