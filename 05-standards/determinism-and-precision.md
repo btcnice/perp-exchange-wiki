@@ -105,6 +105,7 @@ Follower 也会 Apply，因此确定性不是 Leader 的实现细节，而是所
 
 - 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
   §5、§6、§8、§12。
+- 开发规范与约束汇总：`开发规范与约束-汇总.md` §8A P0-1、P0-2。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §6.5、§10.3、§14.2、§14.3、§14.5、§22、§25、§26。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

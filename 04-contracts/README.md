@@ -19,6 +19,9 @@ updated: 2026-12-31
 | [event-schema.md](event-schema.md) | V2 envelope、`ledger.user-command`、`ledger.matching-command`、执行事件/Posting、Depth、Kline、幂等键 | draft |
 | [order-command.md](order-command.md) | 订单请求字段、Hedge 语义、命令流、API 路径 | draft |
 | [rest-and-websocket.md](rest-and-websocket.md) | V2 交易/行情 REST、WS 频道、NATS Subject、重连/cursor | draft |
+| [rest-api.md](rest-api.md) | REST 设计：URI/资源/HTTP 状态码/Header/条件请求 | draft |
+| [api-and-error-codes.md](api-and-error-codes.md) | API 版本、统一响应、错误码分段冲突 | draft |
+| [boss-admin-pagination.md](boss-admin-pagination.md) | BOSS 后台分页查询规范（历史+新 DTO 建议） | draft |
 | [error-codes.md](error-codes.md) | 错误码/拒绝原因（尚未定义，整理错误类别） | draft |
 
 ## 现有约定
@@ -43,12 +46,13 @@ updated: 2026-12-31
 - 订单/账户私有 REST 与 WebSocket API；
 - 错误码表（含可重试/不可重试）；
 - 字段废弃/兼容流程；
-- NATS Core/JetStream 与私有事件重放。
+- NATS 无 JetStream 下的私有事件重放由 Kafka/TDengine 等持久化层承担（ADR-0019）。
 
 ## 来源
 
 - 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
   §0–§14。
+- 开发规范与约束汇总：`开发规范与约束-汇总.md` §4、§5、§10 第 4/5/6 条。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §5、§7、§8、§9、§12、§15、§19、§20、§24、§25。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

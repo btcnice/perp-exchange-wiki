@@ -84,6 +84,7 @@ updated: 2026-12-31
 
 ## 来源
 
+- 开发规范与约束汇总：`开发规范与约束-汇总.md` §4.4、§5、§10 第 4/5 条。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §5、§6、§7、§15、§17、§18、§24、§25。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

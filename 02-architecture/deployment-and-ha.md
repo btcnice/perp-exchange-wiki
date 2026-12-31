@@ -44,7 +44,8 @@ updated: 2026-12-31
 - MySQL：历史/查询投影，不再承担实时资金权威；仍需要主从/备份/连接池设计，主从切换 RPO
   待确认；
 - TDengine：行情时序存储，需 WAL/replica/backup；版本/副本/保留待确认；
-- NATS：实时分发，Core NATS 默认不持久；JetStream 可选，哪些消息必须重放待确认；
+- NATS：实时分发，Core NATS，不启用 JetStream（ADR-0019）；不持久，持久化/重放由 Kafka/
+  Raft WAL/Snapshot 承担；
 - Redis：可重建缓存，不作权威；
 - WebSocket Push Node：连接归属具体节点，故障时客户端重连 + REST 快照校准，不要求跨节点
   迁移 TCP Session。
@@ -103,7 +104,7 @@ V1 评审 P0-10 的容量问题在 V2 仍成立，且新增 Ledger/TDengine/NATS
   retention；
 - MySQL 逻辑/物理分片、连接池、主从切换半同步 RPO、Projector backlog；
 - TDengine 版本/部署/副本/备份/保留/写入规模；
-- NATS Core/JetStream、集群是否独立、跨可用区；
+- NATS 集群是否独立、跨可用区（JetStream 已由 ADR-0019 关闭）；
 - MySQL/Redis/TDengine/NATS/Push 的 HA、RTO/RPO、灾备；
 - 1 亿注册用户的 DAU/峰值在线/峰值订单/成交/WS 连接/成交分布（V2 §29.6）。
 
@@ -148,6 +149,7 @@ V1 评审 P0-10 的容量问题在 V2 仍成立，且新增 Ledger/TDengine/NATS
 
 - 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
   §0–§10、§12、§14。
+- 开发规范与约束汇总：`开发规范与约束-汇总.md` §1.7、§10 第 28 条。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §2、§4、§6、§19、§21–§23、§25–§29。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-10、§五。

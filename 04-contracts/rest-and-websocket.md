@@ -98,8 +98,8 @@ private.liquidation.{userId}
 ```
 
 客户端不能直连 NATS；NATS ACL、服务端身份、Subject 权限必须配置；私有 Subject 只能由已认证
-Push Node 使用。Core NATS 默认不持久；需要重放的消息需 Kafka/TDengine durable record 或
-JetStream。
+Push Node 使用。NATS 不启用 JetStream（ADR-0019）；需要重放的消息必须由 Kafka/TDengine 等
+持久化层承担。
 
 ## 6. 消息语义与背压（V2 §13.5）
 
@@ -116,11 +116,12 @@ JetStream。
 - WebSocket 频道最终命名、心跳/重连协议；
 - 私有事件 cursor 补偿接口；
 - 用户订单/账户/仓位查询强一致 vs MySQL 投影延迟（V2 §29.2 第 11 条）；
-- NATS Core/JetStream 与哪些消息可重放（V2 §29.4 第 19 条）；
+- NATS Core/无 JetStream 下哪些消息必须由 Kafka/TDengine 等持久化层重放（ADR-0019）；
 - WebSocket 连接数/订阅数/头部币对更新频率/私有事件可靠性（V2 §29.4 第 21 条）。
 
 ## 来源
 
+- 开发规范与约束汇总：`开发规范与约束-汇总.md` §4、§8A P1-7。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §12.5、§13、§20、§24、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

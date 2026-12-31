@@ -170,18 +170,17 @@ NATS：`market.kline.update.{symbol}.{type}.{interval}`（可合并）、
 startTime、isClosed、sourceSequence。
 
 **Kline 聚合实现**：V2 按 Market Data 聚合器设计，没有强制 Flink；是否继续用 Flink 是
-V2 §29.4 第 16 条的 open 项。若用 Core NATS，消费者离线可能丢消息；CLOSED 不丢需 Kafka/
-TDengine durable record 或 JetStream。
+V2 §29.4 第 16 条的 open 项。NATS 不启用 JetStream（ADR-0019），消费者离线可能丢消息；
+CLOSED 不丢必须由 Kafka/TDengine durable record 等持久化层保证。
 
 ## 6. NATS 定位与 Subject（V2 §13、§20）
 
 - NATS 负责实时事件分发、跨 Push Node fan-out 和服务间低延迟通知；
 - NATS 不替代 Kafka 的事务事实总线，不替代 Ledger WAL，也不替代 TDengine 历史存储；
 - Core NATS：实时状态广播（Last、Ticker、Depth、Index、Mark、Funding、Kline UPDATE）；
-- NATS JetStream（可选）：需要持久化/确认/重放的推送或控制事件；不要把 JetStream 与 Ledger
-  复制机制混为一谈；
-- Trade/Settlement/资金/仓位事实仍以 Kafka + Ledger 事件机制为准；是否将私有推送事件经
-  JetStream 是独立决策（V2 §29.4 第 19 条）。
+- **NATS 不启用 JetStream 持久化（ADR-0019）**；持久化/重放由 Kafka、Raft WAL/Snapshot、
+  TDengine 等承担；私有推送事件不能依赖 NATS 离线可靠投递；
+- Trade/Settlement/资金/仓位事实仍以 Kafka + Ledger 事件机制为准。
 
 Subject：
 
@@ -246,7 +245,8 @@ replica health；NATS publish/subscribe latency/slow consumer/dropped/reconnect�
 - Kline 是否继续 Flink 还是 Market Data 内部聚合（V2 §29.4 第 16 条）；
 - TDengine 版本/部署/副本/备份/保留/写入规模（V2 §29.4 第 17 条）；
 - Kline 周期全集（1s、1m、5m、15m、1h、4h、1d？）与空窗口稀疏/密集策略（第 18 条）；
-- NATS Core 还是 JetStream、哪些消息离线可重放（第 19 条）；
+- NATS 已决定不启用 JetStream（ADR-0019）；哪些消息必须由 Kafka/TDengine 等持久化层重放
+  仍待定义；
 - NATS 是否独立于 Kafka 集群、是否跨可用区（第 20 条）；
 - WebSocket 连接数/订阅数/头部币对更新频率/私有事件可靠性（第 21 条）；
 - Depth snapshot API/sequence 连续性（V2 §9.1、§29.3 第 13 条）；
@@ -257,6 +257,7 @@ replica health；NATS publish/subscribe latency/slow consumer/dropped/reconnect�
 
 - 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
   §0–§10、§12、§14。
+- 开发规范与约束汇总：`开发规范与约束-汇总.md` §1.7、§10 第 28 条。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §9–§13、§20、§23–§24、§27、§29。
 - 评审意见 V1：`contract_architecture_review_v1.md` P0-9、P0-10、P1、§四、§五。

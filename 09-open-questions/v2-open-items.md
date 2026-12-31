@@ -61,6 +61,7 @@ ADR-0002/0003/0004/0006 已 deprecated。冻结后需逐篇评审/更新 approve
 17. TDengine 版本、部署形态、replica/备份、数据保留周期和写入规模？
 18. Kline 周期有哪些：1s、1m、5m、15m、1h、4h、1d？无成交窗口 sparse 还是 dense？
 19. NATS 使用 Core NATS 还是 JetStream？哪些消息必须离线可重放？
+    - **已决定：不启用 JetStream（ADR-0019）；持久化/重放由 Kafka/Raft WAL/Snapshot 承担。**
 20. NATS 集群是否独立于 Kafka 集群部署？是否跨可用区？
 21. WebSocket 目标连接数、每连接平均订阅数、头部币对更新频率、私有事件可靠性？
 

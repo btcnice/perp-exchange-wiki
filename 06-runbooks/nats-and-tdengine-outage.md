@@ -35,7 +35,8 @@ updated: 2026-12-31
 
 ## 根因定位
 
-- NATS：连接/ACL/Subject 权限、慢消费者、queue group 误用、Core/JetStream 语义、集群/跨 AZ；
+- NATS：连接/ACL/Subject 权限、慢消费者、queue group 误用、Core NATS 不持久（ADR-0019）、
+  集群/跨 AZ；
 - WebSocket：Session/Subscription/fan-out/背压、私有 Subject 鉴权/租户隔离；
 - TDengine：写入延迟/副本/磁盘/查询负载、Writer 重启、Kline checkpoint、revision；
 - Depth：snapshot API/sequence 连续性、Leader 切换后的 depth delta；
@@ -61,7 +62,7 @@ updated: 2026-12-31
 
 ## 事后改进
 
-- 明确 NATS Core/JetStream 与哪些消息必须重放；
+- 明确 NATS 无 JetStream下哪些消息必须由 Kafka/TDengine 等持久化层重放；
 - 明确 TDengine 版本/副本/备份/保留/写入规模；
 - 补 NATS/TDengine/Push 故障演练；
 - 补 Kline 历史修正/空窗口/Period 规则；

@@ -32,4 +32,5 @@ updated: 2026-12-31
 - 评审意见 V1：`contract_architecture_review_v1.md`。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`。
 - 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`。
+- 开发规范与约束汇总：`开发规范与约束-汇总.md`。
 - 现有 Wiki：本文件历史内容。

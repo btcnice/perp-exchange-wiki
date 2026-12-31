@@ -18,7 +18,7 @@
 | `02-architecture/` | 组件边界、Ledger/Kafka/JRaft、MySQL 历史投影、TDengine/NATS、高可用与容量 |
 | `03-decisions/` | ADR（架构决策记录） |
 | `04-contracts/` | 接口、事件 schema、错误码 |
-| `05-standards/` | 测试、精度/确定性、可观测性等规范 |
+| `05-standards/` | 工程/安全/金融计算/测试/CI-CD/分支/可观测性等规范 |
 | `06-runbooks/` | 故障恢复、回放、对账、演练 |
 | `07-roadmap/` | 里程碑、实施顺序与修正路线 |
 | `08-research/` | 调研、数据、源文档登记 |
@@ -27,6 +27,17 @@
 | `templates/` | spec / ADR / runbook 模板 |
 
 ## 源文档整理
+
+### 2026-12-31：开发规范与约束汇总同步
+
+- 源文档：`开发规范与约束-汇总.md`（8 份 2018 历史资料摘要 + 2 份 2026-12-31 建议稿）。
+- 新增 Java/分支/安全/交易所安全/API/错误码/BOSS 分页/术语/状态机/金融计算/事件/幂等/
+  一致性/并发/测试/CI-CD 等规范文档；全部先为 `draft`。
+- 安全建议稿拆到 `05-standards/exchange-security.md`、`02-architecture/security-control-plane.md`、
+  `06-runbooks/security-incident.md`。
+- NATS 不启用 JetStream 已由 [ADR-0019](03-decisions/ADR-0019-nats-no-jetstream.md) 固化。
+- 新增规范待拍板项见 [09-open-questions/standards-open-items.md](09-open-questions/standards-open-items.md)
+  （S1–S29）；原文示例凭据/明文密码/内部地址未复制。
 
 ### 2026-12-31：Q8/Q9/Q10/Q11/Q12/Q30/Q31/Q32 决议同步
 
@@ -97,8 +108,11 @@ ADR-0014 至 ADR-0018（ADR-0018 仍 draft）。评审意见 V1 的 P0 在 V2 �
 - 2026-12-31：同步 Q8/Q9/Q10/Q11/Q12/Q30/Q31/Q32 决议：目标 256 币对、256 分区一币对一分区、
   `ledger.user-command`、`ledger.matching-command`、Matching Gateway、userSequence 由 Ledger
   生成；Q30 `matching.execution-event` 仍为建议（ADR-0018 draft）。
+- 2026-12-31：同步《开发规范与约束汇总》，新增 Java/分支/安全/API/错误码/术语/状态机/金融
+  计算/事件/幂等/一致性/并发/测试/CI-CD 等规范；安全建议拆到安全架构/安全控制平面/安全事件
+  runbook；NATS 不启用 JetStream（ADR-0019）；规范项待拍板见 S1–S29。
 - 下一步：拍板 Q30 最终 Topic、Gateway ACK/fencing、Outbox 路线 A/B、跨 Topic 业务屏障，
-  并冻结 V2（Q33）；冻结后再更新 approved 文档并进入开发。
+  并冻结 V2（Q33）；同时评审规范待拍板项 S1–S29；冻结后再更新 approved 文档并进入开发。
 
 ## 开发流程（摘要）
 

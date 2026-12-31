@@ -9,6 +9,16 @@
 3. 如果相关规则没有写成文档：**先补文档 / 提议 ADR**，不要直接写实现。
 4. 只有 `status: approved` 的文档才能作为开发依据；`draft` 先讨论。
 
+## 开发规范入口
+
+- 工程规范总索引：`05-standards/README.md`；
+- 金融计算/舍入、事件消息、幂等重试、数据一致性、并发、测试、CI-CD、安全等规范见
+  `05-standards/`；
+- 接口/错误码/分页见 `04-contracts/`；
+- 安全控制平面与安全事件应急见 `02-architecture/security-control-plane.md`、
+  `06-runbooks/security-incident.md`；
+- 规范中的历史/待评审项不得当作 approved；以对应文件的 `status` 为准。
+
 ## 开发中
 
 - 任何行为变更都必须先在 spec/ADR 写清「做什么 / 不做什么 / 验收标准 / 影响范围」。

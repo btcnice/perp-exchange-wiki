@@ -25,6 +25,7 @@ updated: 2026-12-31
 | [data-architecture.md](data-architecture.md) | MySQL 历史/投影、TDengine、Redis、数据保留 | draft |
 | [market-data-and-push.md](market-data-and-push.md) | Market Data、TDengine Kline、NATS、WebSocket Push | draft |
 | [deployment-and-ha.md](deployment-and-ha.md) | Ledger/Matching/Kafka/MySQL/TDengine/NATS 部署与故障恢复 | draft |
+| [security-control-plane.md](security-control-plane.md) | 安全控制平面建议（五域/六防线/权限/监控） | draft |
 
 ## 1. 核心原则（V2 §1.3）
 
@@ -48,7 +49,7 @@ updated: 2026-12-31
 - Kafka：高可用分区 + 足够保留时间；
 - MySQL：历史/查询投影，需主从/备份/Projector 恢复；
 - TDengine：行情时序存储，需 WAL/replica/backup；
-- NATS：实时分发；Core NATS 默认不持久，JetStream 可选；
+- NATS：实时分发；Core NATS，不启用 JetStream（ADR-0019）；
 - Redis：可重建缓存；
 - WebSocket Push：多节点，连接归属具体节点。
 
@@ -74,6 +75,7 @@ Ledger/ Matching / Kafka / MySQL Projector / TDengine / NATS / WebSocket 的水�
 
 - 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
   §0–§14。
+- 开发规范与约束汇总：`开发规范与约束-汇总.md` §5.3、§10 第 16/27/28 条。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §1–§6、§9–§13、§19–§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

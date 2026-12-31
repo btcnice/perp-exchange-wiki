@@ -22,6 +22,7 @@ updated: 2026-12-31
 | [reconciliation.md](reconciliation.md) | 资金对账与差异处理（V2 四类） | draft |
 | [redis-and-risk-state-rebuild.md](redis-and-risk-state-rebuild.md) | Redis 缓存与风险状态重建 | draft |
 | [fault-injection-drills.md](fault-injection-drills.md) | 故障注入与演练清单 | draft |
+| [security-incident.md](security-incident.md) | 安全事件应急与演练（API/账号/签名/提币/账本） | draft |
 
 模板：[`../templates/runbook.md`](../templates/runbook.md)
 
@@ -31,6 +32,7 @@ updated: 2026-12-31
 
 ## 来源
 
+- 开发规范与约束汇总：`开发规范与约束-汇总.md` §5.3、§10 第 13–17/27 条。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §3、§6、§15、§21–§25、§27、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

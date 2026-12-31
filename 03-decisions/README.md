@@ -12,6 +12,8 @@ updated: 2026-12-31
 > **2026-12-31 追加**：Q8/Q9/Q10/Q11/Q12/Q30/Q31/Q32 决议已同步，目标规模调整为 256 个币对，
 > 固化到 ADR-0014 至 ADR-0018（ADR-0018 为 Q30 建议，保持 draft）。V1.1 及 V2 中被取代的
 > ADR 已标记 deprecated。
+> **2026-12-31 规范同步**：开发规范与约束汇总中的「NATS 不启用 JetStream」已由 ADR-0019
+> 固化；其余规范/安全建议均先为 draft。
 
 | ID | 标题 | 状态 | 来源 |
 |---|---|---|---|
@@ -33,6 +35,7 @@ updated: 2026-12-31
 | [ADR-0016](ADR-0016-matching-event-outbox-and-id.md) | Q11 Matching Raft Log 与 Trade Outbox 原子性 | approved | 2026-12-31 决策记录 Q11（路线 A/B 待冻结） |
 | [ADR-0017](ADR-0017-user-sequence.md) | Q12 `userSequence` 由 Ledger Apply 生成 | approved | 2026-12-31 决策记录 Q12（跨 Topic 屏障待定义） |
 | [ADR-0018](ADR-0018-matching-execution-event.md) | Q30 建议：Trade 与 OrderLifecycle 合并为 `matching.execution-event` | draft | 2026-12-31 决策记录 Q30（建议方案，待最终 Topic 决议） |
+| [ADR-0019](ADR-0019-nats-no-jetstream.md) | NATS 不启用 JetStream 持久化 | approved | 开发规范与约束汇总 §1.7/§10 第 28 条（已决定） |
 
 > ADR-0010 是 V2 总体方向，保持 draft；V2 未冻结前不得据此开发。V2 的后续待决项见
 > [`../09-open-questions/v2-open-items.md`](../09-open-questions/v2-open-items.md)。
@@ -48,3 +51,4 @@ updated: 2026-12-31
   §1–§6、§14、§19–§23、§25、§29–§30。
 - 2026-12-31 决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
   §0–§14。
+- 开发规范与约束汇总：`开发规范与约束-汇总.md` §1.7、§10 第 28 条、§11。

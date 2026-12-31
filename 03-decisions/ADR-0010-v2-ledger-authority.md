@@ -54,7 +54,8 @@ V2.0 重构稿提出新的权威边界：
 7. 成交结算的用户内顺序和跨用户原子性继续保持：同一用户事件在同一 Ledger 分片串行，不同
    用户可并行；买卖双方不做跨用户强原子事务，由 Posting/Coordinator/对账最终收敛；
 8. 本 ADR 的完整落地范围、Topic 划分、Ledger Group 数量、持久化 fsync/group commit、
-   MySQL 投影强一致要求、Kline 实现方式、NATS Core/JetStream 等仍待 V2 冻结。
+   MySQL 投影强一致要求、Kline 实现方式等仍待 V2 冻结；NATS 不启用 JetStream 已由
+   ADR-0019 决定。
 
 ## Consequences
 
@@ -67,8 +68,8 @@ V2.0 重构稿提出新的权威边界：
   Q31/Q32 重新拍板；
 - 需要新增 Ledger 集群、MySQL Projector、TDengine、NATS、WebSocket Push 的监控、压测、故障
   演练和 Runbook；
-- 开发前必须确认 V2 §29 的 Ledger 持久化、Group 数量、MySQL 强一致、NATS JetStream、Kline
-  聚合、深度快照、清算参数等事项。
+- 开发前必须确认 V2 §29 的 Ledger 持久化、Group 数量、MySQL 强一致、Kline 聚合、深度快照、
+  清算参数等事项（NATS JetStream 已由 ADR-0019 关闭）。
 
 ## 来源
 

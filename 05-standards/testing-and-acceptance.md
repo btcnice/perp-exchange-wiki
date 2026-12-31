@@ -221,6 +221,7 @@ updated: 2026-12-31
 
 - 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
   §11、§12、§14。
+- 开发规范与约束汇总：`开发规范与约束-汇总.md` §8A P1-9、§10 第 24 条。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §22、§25、§27、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

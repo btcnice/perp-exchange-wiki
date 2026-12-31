@@ -6,7 +6,7 @@ updated: 2026-12-31
 
 # 本次整理的源文档登记
 
-> 本页记录本 Wiki 使用的四份源文档，便于追溯。正文未复制进仓库；
+> 本页记录本 Wiki 使用的五份源文档，便于追溯。正文未复制进仓库；
 > 各拆分文档以文件名 + 章节号引用。源文档中的「已确认/建议/示例/未决」标注在拆分文档中保留。
 
 ## 1. 架构基线 V1.1
@@ -39,7 +39,7 @@ updated: 2026-12-31
 | sha256 | `9d2fa147d58691e1831b9545c77d1cf770616f30c391d4102e6f5591e3bcf104` |
 | 核心变化 | Ledger 实时状态机成为唯一交易状态权威；MySQL 定位为历史记录/查询投影；TDengine 承担行情时序与 K 线；NATS 承担实时行情/私有事件分发；Kafka 继续作为可重放业务事件总线 |
 | 已明确确认 | Ledger Multi-Raft 路线 A（固定数量 JRaft Groups 承载多个 virtual user shard）；MySQL Projection Checkpoint 必须进入 Ledger 状态机并纳入 Snapshot；Position 模型 B（多独立仓位、positionId）；继续支持 Hedge Mode + Cross/Isolated |
-| 待冻结 | 整体架构仍为「待业务决策冻结」；Group 数量、持久化 fsync/group commit、MySQL 强一致要求、NATS Core/JetStream、Kline 聚合实现、深度快照、清算参数等仍待确认 |
+| 待冻结 | 整体架构仍为「待业务决策冻结」；Group 数量、持久化 fsync/group commit、MySQL 强一致要求、Kline 聚合实现、深度快照、清算参数等仍待确认；NATS 不启用 JetStream 已由 ADR-0019 决定 |
 
 ## 4. 2026-12-31 架构决策记录（Q8/Q9/Q10/Q11/Q12/Q30/Q31/Q32）
 
@@ -51,7 +51,18 @@ updated: 2026-12-31
 | 关键变更 | 目标改为 256 币对；256 个 Partition，一币对一分区；OMS→Ledger 统一 `ledger.user-command`；Ledger→Matching 统一 `ledger.matching-command`；Matching Gateway；Matching eventId/Outbox 原则；`userSequence` 由 Ledger Apply 生成；Q30 建议 `matching.execution-event` |
 | 拆分到 | ADR-0014 至 ADR-0018；Kafka/事件/接口/架构文档；09-open-questions |
 
-## 5. 拆分映射
+## 5. 开发规范与约束汇总
+
+| 项 | 内容 |
+|---|---|
+| 文件名 | `开发规范与约束-汇总.md` |
+| 版本/日期 | 2026-12-31，供 Agent 拆分迁移到 Wiki；原文为历史规范，部分已过时或冲突 |
+| sha256 | `2feb271d967dd486856f0d13ed21737ecae8c62847149200bfbdb394d415317f` |
+| 来源构成 | 8 份历史资料（2018 年 Coinmex/kubiex 体系）的 Markdown/PDF 摘要 + 2 份 2026-12-31 建议稿（交易所安全架构、工程规范升级） |
+| 处理 | 所有内容先为 draft；旧技术栈/示例凭据/过时安全配置不继承；NATS 不启用 JetStream 已单独固化 ADR-0019；256 币对/256 分区在汇总编写时未确认，但已由 ADR-0014 决定 |
+| 拆分到 | `05-standards/` 下 java-standards、branching、security、exchange-security、bug-process、financial-computing、event-messaging、idempotency-and-retry、data-consistency、concurrency、rest-api-security、testing、ci-cd-security、observability；`04-contracts/rest-api`、`api-and-error-codes`、`boss-admin-pagination`；`01-domain/glossary`、`trading-state-machines`；`02-architecture/security-control-plane`；`06-runbooks/security-incident`；`09-open-questions/standards-open-items` |
+
+## 6. 拆分映射
 
 ### 4.1 V1.1 源文档
 
@@ -86,7 +97,7 @@ updated: 2026-12-31
 | 开发实施顺序 | [07-roadmap/v2-implementation.md](../07-roadmap/v2-implementation.md) |
 | V2 待确认项 | [09-open-questions/v2-open-items.md](../09-open-questions/v2-open-items.md) |
 
-## 6. 说明
+## 7. 说明
 
 - V1.1 中明确标注「已确认」的决策曾固化在 ADR-0002 至 ADR-0007；V2 重构后，与之冲突的
   ADR-0002/0003/0004/0006 已 deprecated，保留的决策见 ADR-0005/0007/0009。
@@ -97,6 +108,9 @@ updated: 2026-12-31
   ADR-0008 由 ADR-0014 取代并 deprecated。
 - V1/V2 直接冲突/未定义的点登记在 [09-open-questions/conflicts.md](../09-open-questions/conflicts.md)
   与 [v2-open-items.md](../09-open-questions/v2-open-items.md)；未擅自裁决。
+- 开发规范与约束汇总中：NATS 不启用 JetStream 已由 ADR-0019 固化；其余历史/建议规范均先
+  为 draft；256 币对/256 分区在汇总编写时未确认，但已由 ADR-0014 决定。规范待拍板项见
+  [standards-open-items.md](../09-open-questions/standards-open-items.md)（S1–S29）。
 - 若需复核原文，请以文件名与 sha256 为准。
 
 ## 来源
@@ -105,3 +119,4 @@ updated: 2026-12-31
 - 评审意见 V1：`contract_architecture_review_v1.md`。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`。
 - 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`。
+- 开发规范与约束汇总：`开发规范与约束-汇总.md`。

@@ -13,12 +13,16 @@ updated: 2026-12-31
 > **V2 更新（2026-12-31）**：V2 重构稿标注「待业务决策冻结」；V2 已明确确认的
 > Multi-Raft/Projection Checkpoint/Position B 已固化 ADR-0011/0012/0013。V2 §29 的 30 项
 > 待确认事项见 [v2-open-items.md](v2-open-items.md)。V2 总体是否冻结见 Q33。
+>
+> **开发规范更新（2026-12-31）**：开发规范与约束汇总的 29 项待拍板项见
+> [standards-open-items.md](standards-open-items.md)（S1–S29）；原文历史冲突/过时项已标 draft。
 
 ## 详细清单
 
 | 文档 | 内容 | 状态 |
 |---|---|---|
 | [v2-open-items.md](v2-open-items.md) | V2 §29 的 30 项待确认 + V2 冻结（Q33） | draft |
+| [standards-open-items.md](standards-open-items.md) | 开发规范与约束 §10 的 29 项（S1–S29） | draft |
 | [conflicts.md](conflicts.md) | 源文档冲突/未定义项（Q8–Q12、Q30–Q32） | draft |
 | [review-p0.md](review-p0.md) | 评审 P0-1 至 P0-10 问题与建议 | draft |
 | [review-p1.md](review-p1.md) | 评审 P1 问题与补充清单 | draft |
@@ -35,7 +39,7 @@ updated: 2026-12-31
 | Q3 | 强平/保险基金/ADL 规则 | 风控与账本 | 部分：V2 延续模式 A/梯度 A/ADL A；参数与账务待定 | [v2-open-items.md](v2-open-items.md) |
 | Q4 | 资金费率周期与公式 | 结算 | 部分：V2 有 Funding Engine 架构；公式/参数待定 | [funding.md](../01-domain/funding.md) |
 | Q5 | 订单类型、STP、改单 | 撮合 | 部分：V1/V2 支持 LIMIT/MARKET 与 TIF；STP/改单待定 | [product-gaps.md](product-gaps.md) |
-| Q6 | 技术栈与部署形态 | 架构/迁移 | 部分：V2 新增 Ledger/TDengine/NATS 方向；部署/容量待定 | [v2-open-items.md](v2-open-items.md) |
+| Q6 | 技术栈与部署形态 | 架构/迁移 | 部分：Ledger/TDengine/NATS 方向已定；NATS 不启用 JetStream（ADR-0019）；JDK/框架/部署/容量待定 | [v2-open-items.md](v2-open-items.md) |
 | Q7 | SLO 具体数字（延迟/可用性/RTO/RPO） | 容量与验收 | open | [capacity-and-slo.md](../00-charter/capacity-and-slo.md) |
 | Q8 | 下单/撤单是否合并同一命令流 | 同币对顺序 | resolved 方向：统一 `ledger.user-command`（ADR-0014）；多 OMS 入口排序协议 open | [conflicts.md](conflicts.md) |
 | Q9 | Kafka Partition 数与币对规模 | 顺序/容量 | resolved：256 币对、256 Partition、一币对一分区（ADR-0014） | [conflicts.md](conflicts.md) |
@@ -90,6 +94,7 @@ updated: 2026-12-31
 
 - 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
   §0–§14。
+- 开发规范与约束汇总：`开发规范与约束-汇总.md` §9、§10、§11。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §29、§30。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`

@@ -118,6 +118,33 @@ updated: 2026-12-31
 - 多 AZ/DR、备份恢复、数据归档；
 - 告警：水位、lag、fsync、快照、leader 变更、资金不平、风险延迟。
 
+## 4.1 工程规范升级建议（P1-8）
+
+来源：开发规范与约束汇总 §8A P1-8。
+
+- TraceId/SpanId/CorrelationId；
+- 结构化 JSON 日志；
+- 指标命名规范；
+- 业务事件与技术日志区分；
+- 敏感字段脱敏；
+- 日志保留期限；
+- 审计日志不可篡改；
+- 告警分级/通知渠道；
+- 业务监控：OMS 下单成功率/拒单率/延迟；Matching 撮合延迟/排队/订单簿异常；Ledger apply lag/
+  账务不平/重复率；Settlement 结算延迟/未完成 Posting；Liquidation 积压/执行失败/风险延迟；
+  Market 行情计算延迟/数据缺口；WebSocket 活跃连接/慢消费者/丢消息；Withdrawal 审批积压/
+  异常提币/签名失败。
+
+强制监控至少包括（名称最终可统一，但语义必须存在）：
+
+- `ledger_apply_lag`
+- `ledger_projection_lag`
+- `matching_outbox_pending`
+- `matching_event_publish_lag`
+- `settlement_unmatched_postings`
+- `websocket_slow_consumer_count`
+- `withdrawal_pending_review`
+
 ## 5. 阈值与处置（待定）
 
 - 各指标告警阈值、等级、值班路由；
@@ -138,6 +165,7 @@ updated: 2026-12-31
 
 - 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
   §10、§11、§12。
+- 开发规范与约束汇总：`开发规范与约束-汇总.md` §8A P1-8、§10 第 12/25 条。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §22.4、§27、§29。
 - 架构基线 V1.1：`contract_trading_system_architecture_v1_1_100m_users_500_symbols.md`
