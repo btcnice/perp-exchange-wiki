@@ -28,6 +28,16 @@
 
 ## 源文档整理
 
+### 2027-01-01：V1 需求基线同步
+
+- 源文档：`V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md`
+- 新增 V1 需求基线页面：[01-domain/v1/README.md](01-domain/v1/README.md)
+- 模块页：Matching、Ledger、Risk Engine、Liquidation Service、Market Data/WebSocket/Kline；
+  Open Items 在 [09-open-questions/v1-open-items.md](09-open-questions/v1-open-items.md)
+- 显式需求 ID：15 个（全部为 Liquidation Service，均 Frozen）；其余按标题/模块定位，未造新 ID
+- 与 V2 冻结基线的差异（Q30 Topic、LS 命令通道、Topic 清单、Matching 部署规模、Ledger Group
+  数）已在 V1 Open Items 中报告，未自行裁决
+
 ### 2026-12-31：开发规范与约束汇总同步
 
 - 源文档：`开发规范与约束-汇总.md`（8 份 2018 历史资料摘要 + 2 份 2026-12-31 建议稿）。
@@ -72,6 +82,7 @@
 | 主题 | 文档 |
 |---|---|
 | 产品定位/范围 | [00-charter/product-scope.md](00-charter/product-scope.md) |
+| V1 需求基线 | [01-domain/v1/README.md](01-domain/v1/README.md) |
 | 容量/SLO | [00-charter/capacity-and-slo.md](00-charter/capacity-and-slo.md) |
 | 领域规则 | [01-domain/README.md](01-domain/README.md) |
 | 架构 | [02-architecture/README.md](02-architecture/README.md) |
@@ -115,9 +126,14 @@ S1–S29 规范项等）仍 open，不能把未确认内容当作已批准参数
 - 2026-12-31：同步《开发规范与约束汇总》，新增 Java/分支/安全/API/错误码/术语/状态机/金融
   计算/事件/幂等/一致性/并发/测试/CI-CD 等规范；安全建议拆到安全架构/安全控制平面/安全事件
   runbook；NATS 不启用 JetStream（ADR-0019）；规范项待拍板见 S1–S29。
+- 2027-01-01：同步 V1 已冻结需求基线（Matching/Ledger/Risk Engine/Liquidation Service/
+  Market Data/WebSocket/Kline）；15 个显式需求 ID 全部 Frozen，V1 Open Items 单列；与 V2 的
+  Q30、LS 命令通道、Topic 清单、部署规模、Ledger Group 数差异已报告待拍板。
 - 下一步：V2 已冻结（Q33/ADR-0020）；仍需拍板 Q30 最终 Topic、Gateway ACK/fencing、Outbox
   路线 A/B、跨 Topic 业务屏障、Ledger 拓扑/fsync/RPO/RTO、订单/手续费/Wallet/双边一致性、
   Kline/TDengine/NATS 参数、容量 SLO，以及 S1–S29 规范项；未确认部分不自动 approved。
+  另需处理 V1/V2 差异：V1 Q30 Topic、LS 命令通道、Topic 清单、Matching 部署规模、Ledger
+  Group 数（见 [V1 Open Items](09-open-questions/v1-open-items.md)）。
 
 ## 开发流程（摘要）
 

@@ -1,13 +1,15 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # 架构基线 V1.1 · V1 实施顺序（历史）
 
 > **V2 已取代本页的 MySQL 权威/OMS 冻结/独立 Settlement/Flink Kline 实施顺序**；保留为历史。
 > 当前实施顺序见 [v2-implementation.md](v2-implementation.md)。
+> V1 冻结需求基线（2027-01-01）另见 [01-domain/v1/README.md](../01-domain/v1/README.md)；
+> 两者关系与差异需后续确认，本页不自动覆盖/被覆盖。
 > 来源：架构基线 §20.1「推荐实施顺序」、§30.5「研发交付拆分建议」。
 > 本页是源文档给出的实施顺序，不代表已经排期或承诺。里程碑草案见
 > [README.md](README.md)。

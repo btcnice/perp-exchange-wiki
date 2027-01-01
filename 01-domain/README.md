@@ -1,7 +1,7 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # 01 · 领域文档
@@ -14,6 +14,7 @@ updated: 2026-12-31
 
 | 文档 | 说明 | 状态 |
 |---|---|---|
+| [v1/README.md](v1/README.md) | V1 已冻结需求基线总览（Matching/Ledger/Risk/LS/Market Data；2027-01-01） | approved |
 | [orders-and-matching.md](orders-and-matching.md) | V2 `ledger.user-command` → Ledger 冻结 → `ledger.matching-command` → Matching；订单/撤单/事件 | draft |
 | [order-validation.md](order-validation.md) | OMS 基础校验 vs Ledger 最终校验；保证金/手续费预留 | draft |
 | [accounts-and-settlement.md](accounts-and-settlement.md) | Ledger 账户、Position B、userId 分片、Trade Posting、结算收敛到 Ledger | draft |
@@ -34,6 +35,7 @@ updated: 2026-12-31
 
 - 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`
   §0–§14。
+- V1 已冻结需求基线（2027-01-01）：`V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md`。
 - 开发规范与约束汇总：`开发规范与约束-汇总.md` §7、§8、§8A P0-4。
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`
   §1、§3、§5、§6、§14–§18、§29。

@@ -1,12 +1,12 @@
 ---
 status: draft
 owner: TBD
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # 本次整理的源文档登记
 
-> 本页记录本 Wiki 使用的五份源文档，便于追溯。正文未复制进仓库；
+> 本页记录本 Wiki 使用的六份源文档，便于追溯。正文未复制进仓库；
 > 各拆分文档以文件名 + 章节号引用。源文档中的「已确认/建议/示例/未决」标注在拆分文档中保留。
 
 ## 1. 架构基线 V1.1
@@ -62,7 +62,19 @@ updated: 2026-12-31
 | 处理 | 所有内容先为 draft；旧技术栈/示例凭据/过时安全配置不继承；NATS 不启用 JetStream 已单独固化 ADR-0019；256 币对/256 分区在汇总编写时未确认，但已由 ADR-0014 决定 |
 | 拆分到 | `05-standards/` 下 java-standards、branching、security、exchange-security、bug-process、financial-computing、event-messaging、idempotency-and-retry、data-consistency、concurrency、rest-api-security、testing、ci-cd-security、observability；`04-contracts/rest-api`、`api-and-error-codes`、`boss-admin-pagination`；`01-domain/glossary`、`trading-state-machines`；`02-architecture/security-control-plane`；`06-runbooks/security-incident`；`09-open-questions/standards-open-items` |
 
-## 6. 拆分映射
+## 6. V1 已冻结需求基线（2027-01-01）
+
+| 项 | 内容 |
+|---|---|
+| 文件名 | `V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md` |
+| 版本/日期 | 2027-01-01；V1 USDT 线性永续合约交易系统已冻结需求汇总（持续版本化） |
+| sha256 | `76dff5d54915c7e0a54d9a01a79398005e8352c9f004cbb85aa136da13b39d8f` |
+| 状态 | V1 范围/架构/Matching/Ledger/Risk/Market Data/WS/Kline 已冻结；LS Partially Frozen；§11 Open Items 未冻结 |
+| 显式需求 ID | 15 个（全部 Liquidation Service，均 Frozen）；其他章节按 Markdown 标题/模块定位 |
+| 拆分到 | `01-domain/v1/` 总览、Matching、Ledger、Risk Engine、Liquidation Service、Market Data、Invariants、Requirements Index、Version History；`09-open-questions/v1-open-items.md` |
+| 冲突 | 与 V2 的 Q30 Topic、LS 命令通道、Topic 清单、Matching 部署规模、Ledger Group 数存在差异，已在 `09-open-questions/v1-open-items.md` 报告，未自行裁决 |
+
+## 7. 拆分映射
 
 ### 4.1 V1.1 源文档
 
@@ -97,7 +109,7 @@ updated: 2026-12-31
 | 开发实施顺序 | [07-roadmap/v2-implementation.md](../07-roadmap/v2-implementation.md) |
 | V2 待确认项 | [09-open-questions/v2-open-items.md](../09-open-questions/v2-open-items.md) |
 
-## 7. 说明
+## 8. 说明
 
 - V1.1 中明确标注「已确认」的决策曾固化在 ADR-0002 至 ADR-0007；V2 重构后，与之冲突的
   ADR-0002/0003/0004/0006 已 deprecated，保留的决策见 ADR-0005/0007/0009。
@@ -121,3 +133,4 @@ updated: 2026-12-31
 - V2 架构重构稿：`contract_trading_system_architecture_v2_ledger_mysql_tdengine_nats.md`。
 - 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`。
 - 开发规范与约束汇总：`开发规范与约束-汇总.md`。
+- V1 已冻结需求基线：`V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md`。

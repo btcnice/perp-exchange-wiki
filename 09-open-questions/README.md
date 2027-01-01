@@ -1,7 +1,7 @@
 ---
 status: draft
 owner: lead
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # 09 · 待决策问题（Open Questions）
@@ -17,12 +17,17 @@ updated: 2026-12-31
 >
 > **开发规范更新（2026-12-31）**：开发规范与约束汇总的 29 项待拍板项见
 > [standards-open-items.md](standards-open-items.md)（S1–S29）；原文历史冲突/过时项已标 draft。
+>
+> **V1 需求基线更新（2027-01-01）**：V1 的 Open Items 及与 V2 的差异/冲突见
+> [v1-open-items.md](v1-open-items.md)；V1 Frozen 需求总览见
+> [01-domain/v1/README.md](../01-domain/v1/README.md)。
 
 ## 详细清单
 
 | 文档 | 内容 | 状态 |
 |---|---|---|
 | [v2-open-items.md](v2-open-items.md) | V2 §29 未决项（Q33 已 resolved） | draft |
+| [v1-open-items.md](v1-open-items.md) | V1 需求基线 Open Items + 与 V2 的差异/冲突 | draft |
 | [standards-open-items.md](standards-open-items.md) | 开发规范与约束 §10 的 29 项（S1–S29） | draft |
 | [conflicts.md](conflicts.md) | 源文档冲突/未定义项（Q8–Q12、Q30–Q32） | draft |
 | [review-p0.md](review-p0.md) | 评审 P0-1 至 P0-10 问题与建议 | draft |
