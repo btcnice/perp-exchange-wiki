@@ -1,17 +1,17 @@
 ---
 status: approved
 owner: lead
-updated: 2027-01-01
+updated: 2027-01-02
 requirement_status: Frozen
-requirement_source: V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md
+requirement_source: V1_Frozen_Requirements_Baseline_2027-01-02.md
 module: V1 / Overview
 ---
 
 # V1 需求基线总览
 
-> 需求基线：**V1 Frozen Requirements - 2027-01-01**  
-> 需求状态：**Frozen**（范围/架构/模块边界已冻结；未冻结项见 Open Items，不混入本文）  
-> 关联：V1 需求基线与 V2 架构冻结是两条独立基线；本文只记录 V1 需求，不覆盖 V2 决策。
+> 需求基线：**V1 Frozen Requirements - 2027-01-02**
+> 需求状态：**Frozen**（范围/架构/模块边界已冻结；未冻结项见 Open Items，不混入本文）
+> 本项目只维护 V1 需求基线；历史方案不混入 V1 冻结基线。
 
 ## 模块页面
 
@@ -20,9 +20,14 @@ module: V1 / Overview
 | Matching | [matching.md](matching.md) | Frozen |
 | Ledger | [ledger.md](ledger.md) | Frozen |
 | Risk Engine | [risk-engine.md](risk-engine.md) | Frozen |
-| Liquidation Service | [liquidation-service.md](liquidation-service.md) | Partially Frozen |
+| Liquidation Service（2027-01-01 基线） | [liquidation-service.md](liquidation-service.md) | Partially Frozen |
+| Liquidation Execution（2027-01-02） | [liquidation-execution.md](liquidation-execution.md) | Frozen |
+| Bankruptcy / Insurance / ADL / Platform Loss | [bankruptcy-insurance-adl.md](bankruptcy-insurance-adl.md) | Frozen |
+| Risk Recovery Saga | [risk-recovery-saga.md](risk-recovery-saga.md) | Frozen |
+| ADL 仓位减少预留 | [adl-position-reservation.md](adl-position-reservation.md) | Frozen |
+| ADL Symbol FIFO Scheduler | [adl-symbol-scheduler.md](adl-symbol-scheduler.md) | Frozen |
 | Market Data / WebSocket / Kline | [market-data.md](market-data.md) | Frozen |
-| Open Items | [09-open-questions/v1-open-items.md](../../09-open-questions/v1-open-items.md) | Open |
+| Open Items | [09-open-questions/v1-open-items.md](../../09-open-questions/v1-open-items.md) | Open / Partially Frozen |
 | 需求 ID 索引 | [requirements-index.md](requirements-index.md) | Partially Frozen |
 | 跨模块不变量 | [invariants.md](invariants.md) | Frozen |
 | 版本记录 | [version-history.md](version-history.md) | Frozen |
@@ -31,20 +36,18 @@ module: V1 / Overview
 
 | 项 | 数量/状态 |
 |---|---|
-| 显式需求 ID | 15 个（全部在 Liquidation Service，均 Frozen） |
-| Frozen 模块基线 | Matching、Ledger、Risk Engine、Market Data/WS/Kline |
-| Partially Frozen | Liquidation Service（§7/§8 Frozen；§11 P0/P1 Open） |
-| Open Items | LS P0 7 类、LS P1 6 类、跨模块工程验收 7 项；参数/验收数值仍待配置 |
-| 需求 ID 情况 | 仅 LS 有显式 ID；其他章节按源文档标题/模块定位，不自行造号 |
+| 显式需求 ID | 52 个（2027-01-02 新增 37 个 + 2027-01-01 历史 15 个，均已 Frozen） |
+| Frozen 模块基线 | Matching、Ledger、Risk Engine、Liquidation Execution、Bankruptcy/Insurance/ADL、Risk Recovery Saga、ADL Reservation、ADL Symbol Scheduler、Market Data/WS/Kline |
+| Partially Frozen | Liquidation Service（2027-01-01 基线）及残留参数/验收项 |
+| Open Items | 见 [09-open-questions/v1-open-items.md](../../09-open-questions/v1-open-items.md) |
+| 需求 ID 情况 | 2027-01-02 新增需求均有显式 ID；其他章节按标题/模块定位 |
 
 ## 最近更新版本
 
-- 版本：**V1 Frozen Requirements - 2027-01-01**
-- 更新日期：2027-01-01
-- 本版新增：V1 Matching、Ledger、Risk Engine、Liquidation Service、Market Data/WebSocket/Kline 冻结需求；LS 三类消息协议；Ledger 同一次 Apply 生成 Result/Business Event Outbox；Mark Price admission 与执行前重新校验。
+- 版本：**V1 Frozen Requirements - 2027-01-02**
+- 更新日期：2027-01-02
+- 本版新增：Liquidation Execution 13 项、Bankruptcy/Insurance/ADL/Platform Loss 6 项、Risk Recovery Saga 6 项、ADL 仓位预留 3 项、ADL Symbol FIFO Scheduler 9 项冻结需求。
 - 版本记录：[version-history.md](version-history.md)
-
-## 1. 系统范围与总体架构
 
 ## 1. 系统范围与总体架构
 
@@ -145,7 +148,7 @@ WebSocket
   `market.mark-price`            `symbol`                Mark Price 行情
 
   `ledger.position-risk-event`   `userId` / User Shard   Ledger 权威风险快照事件
-                                 路由                    
+                                 路由
 
   `market.kline-event`           `symbol`                Kline 更新、收盘和修正事件
   -------------------------------------------------------------------------------------------
@@ -166,4 +169,5 @@ WebSocket
 ## 来源
 
 - V1 需求基线：`V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md`（2027-01-01，sha256 `76dff5d54915c7e0a54d9a01a79398005e8352c9f004cbb85aa136da13b39d8f`）。
+- V1 需求基线：`V1_Frozen_Requirements_Baseline_2027-01-02.md`（2027-01-02，sha256 `547d2a424f9ef8e738048ab21f64bc01cc36e2381765929d2c91d9dd145a233d`）。
 - 详细需求见各模块页面；Open Items 见 [09-open-questions/v1-open-items.md](../../09-open-questions/v1-open-items.md)。

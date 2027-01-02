@@ -2,6 +2,7 @@
 
 > 高性能、高可用永续合约交易所的技术 Wiki。
 > 本仓库是**唯一权威来源**（source of truth）；Agent 开发前先读本文件与 `AGENTS.md`。
+> **需求基线：V1 是当前唯一持续维护的需求版本；历史 V2 文档保留为参考，不再作为独立需求版本维护。**
 
 ## 权威层级
 
@@ -28,6 +29,13 @@
 
 ## 源文档整理
 
+### 2027-01-02：V1 需求基线 1.0 同步
+
+- 源文档：`V1_Frozen_Requirements_Baseline_2027-01-02.md`
+- 新增/更新详细页面：Liquidation Execution、Bankruptcy/Insurance/ADL、Risk Recovery Saga、ADL 仓位预留、ADL Symbol FIFO Scheduler
+- 新增 37 个显式冻结需求 ID；历史 15 个冻结 ID 保留；Open Items 只保留 OPEN/PARTIALLY_FROZEN
+- 更新：[V1 需求基线总览](01-domain/v1/README.md)、[V1 Open Items](09-open-questions/v1-open-items.md)、[需求 ID 索引](01-domain/v1/requirements-index.md)
+
 ### 2027-01-01：V1 需求基线同步
 
 - 源文档：`V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md`
@@ -35,8 +43,7 @@
 - 模块页：Matching、Ledger、Risk Engine、Liquidation Service、Market Data/WebSocket/Kline；
   Open Items 在 [09-open-questions/v1-open-items.md](09-open-questions/v1-open-items.md)
 - 显式需求 ID：15 个（全部为 Liquidation Service，均 Frozen）；其余按标题/模块定位，未造新 ID
-- 与 V2 冻结基线的差异（Q30 Topic、LS 命令通道、Topic 清单、Matching 部署规模、Ledger Group
-  数）已在 V1 Open Items 中报告，未自行裁决
+- V2 历史方案归档，不再作为独立需求版本维护；不混入 V1 冻结基线
 
 ### 2026-12-31：开发规范与约束汇总同步
 
@@ -127,13 +134,13 @@ S1–S29 规范项等）仍 open，不能把未确认内容当作已批准参数
   计算/事件/幂等/一致性/并发/测试/CI-CD 等规范；安全建议拆到安全架构/安全控制平面/安全事件
   runbook；NATS 不启用 JetStream（ADR-0019）；规范项待拍板见 S1–S29。
 - 2027-01-01：同步 V1 已冻结需求基线（Matching/Ledger/Risk Engine/Liquidation Service/
-  Market Data/WebSocket/Kline）；15 个显式需求 ID 全部 Frozen，V1 Open Items 单列；与 V2 的
-  Q30、LS 命令通道、Topic 清单、部署规模、Ledger Group 数差异已报告待拍板。
-- 下一步：V2 已冻结（Q33/ADR-0020）；仍需拍板 Q30 最终 Topic、Gateway ACK/fencing、Outbox
-  路线 A/B、跨 Topic 业务屏障、Ledger 拓扑/fsync/RPO/RTO、订单/手续费/Wallet/双边一致性、
-  Kline/TDengine/NATS 参数、容量 SLO，以及 S1–S29 规范项；未确认部分不自动 approved。
-  另需处理 V1/V2 差异：V1 Q30 Topic、LS 命令通道、Topic 清单、Matching 部署规模、Ledger
-  Group 数（见 [V1 Open Items](09-open-questions/v1-open-items.md)）。
+  Market Data/WebSocket/Kline）；15 个显式需求 ID 全部 Frozen。
+- 2027-01-02：同步 V1 Frozen Requirements 1.0；新增 37 个显式冻结需求 ID（Liquidation
+  Execution、Bankruptcy/Insurance/ADL、Risk Recovery Saga、ADL 预留、ADL Symbol Scheduler）；
+  Open Items 只保留 OPEN/PARTIALLY_FROZEN；V2 历史方案归档，不再作为独立需求版本维护。
+- 下一步：按 [V1 Open Items](09-open-questions/v1-open-items.md) 逐项讨论/冻结；
+  [V1 需求基线总览](01-domain/v1/README.md) 与 [需求 ID 索引](01-domain/v1/requirements-index.md)
+  为入口；未确认部分不自动 approved。
 
 ## 开发流程（摘要）
 

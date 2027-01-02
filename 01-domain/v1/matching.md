@@ -1,7 +1,7 @@
 ---
 status: approved
 owner: lead
-updated: 2027-01-01
+updated: 2027-01-02
 requirement_status: Frozen
 requirement_source: V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md
 module: V1 / Matching
@@ -9,7 +9,7 @@ module: V1 / Matching
 
 # V1 需求基线 · Matching
 
-> 需求状态：**Frozen**。V1 需求基线；与 V2 的差异见 [09-open-questions/v1-open-items.md](../../09-open-questions/v1-open-items.md)。
+> 需求状态：**Frozen**。V1 需求基线。
 
 ### 2.1 Matching
 
@@ -75,6 +75,19 @@ module: V1 / Matching
 
 ------------------------------------------------------------------------
 
+## 2027-01-02 基线补充：Matching 与订单事实
+
+1. Matching 只执行 Ledger 授权的订单。
+2. Matching 对订单创建幂等：同一 ID、同一请求返回原订单状态；同一 ID、不同请求内容拒绝。
+3. Matching 在 Symbol JRaft Group 内串行处理撮合与撤单。
+4. 同一 Symbol 的 `symbolSequence` 单调递增。
+5. Matching 订单状态事件与成交事实事件分开表达。
+6. 成交事实使用唯一 `fillEventId`。
+7. Ledger 消费 Matching 事件，完成成交结算并发布业务结果。
+8. `FILL_SETTLED` 只能在 Ledger 完成结算后产生。
+9. Matching 终态不代表 Ledger 已完成所有 Fill 结算。
+
 ## 来源
 
 - V1 需求基线：`V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md`（2027-01-01）。
+- V1 需求基线：`V1_Frozen_Requirements_Baseline_2027-01-02.md`（2027-01-02）。

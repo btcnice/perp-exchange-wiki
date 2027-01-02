@@ -1,167 +1,76 @@
 ---
 status: draft
 owner: lead
-updated: 2027-01-01
+updated: 2027-01-02
 requirement_status: Open
-requirement_source: V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md
+requirement_source: V1_Frozen_Requirements_Baseline_2027-01-02.md
 module: V1 / Open Items
 ---
 
 # V1 需求基线 · Open Items
 
-> 需求状态：**Open**。本文件只保留 V1 尚未冻结或部分冻结的事项；不得当作已确认需求，也不得实现为 Frozen。
-> 已冻结内容见 [V1 总览](../01-domain/v1/README.md)、[Liquidation Service](../01-domain/v1/liquidation-service.md)。
-> 本项目只维护 V1 需求基线；本文件不保留其他版本的需求对照。
+> 需求状态：**Open**。本文件只保留 V1 尚未冻结或部分冻结的事项；不包含已冻结需求正文。
+> 最近基线：**V1 Frozen Requirements 1.0 / 2027-01-02**。
+> 已冻结需求见 [FROZEN / RESOLVED 索引](#frozen--resolved-索引) 及详细规范页面。
 
-## Open Items
+## 状态定义
 
-### [V1-LS-OPEN-P0-001] 强平执行调度策略
+- **OPEN**：尚未讨论或尚未作出决定。
+- **PARTIALLY_FROZEN**：原则已冻结，但参数/验收/实现细节仍待讨论。
+- **FROZEN**：已明确讨论并正式冻结，原则上不留在 Open Items；本文件只保留索引。
 
-- **状态**：PARTIALLY_FROZEN
-- **所属模块**：Liquidation Service
-- **问题背景**：V1 已确定部分强平优先、受保护 IOC 和风险/价格复查原则，但如何分批、排序和停止尚待讨论。
-- **当前已确定内容**：
-  - 部分强平优先于直接全仓清算；
-  - 强平采用受保护 IOC，正常价格优先规则仍适用；
-  - 风险参考使用 Mark Price，实际执行参考最新有效盘口，滑点保护必须生效；
-  - Mark Price 或盘口 stale 时停止提交新的强平 IOC；
-  - Ledger 是权威复核和账务/仓位结算边界，Risk Engine 只产生候选。
-- **尚未确定的问题**：
-  - 每次强平执行数量和批次；
-  - 多仓位/多 Symbol 的执行顺序；
-  - 执行优先级和公平性；
-  - 部分强平的目标数量算法与停止条件。
-- **依赖模块**：Risk Engine、Ledger、Matching、Market Data
-- **验收标准**：待讨论（需形成可量化验收标准）
+## OPEN
 
-### [V1-LS-OPEN-P0-002] 强平订单完整生命周期
-
-- **状态**：PARTIALLY_FROZEN
-- **所属模块**：Liquidation Service
-- **问题背景**：V1 已冻结强平订单的执行来源和价格保护原则，但下单确认到撤单/超时的完整生命周期尚未讨论完。
-- **当前已确定内容**：
-  - 强平订单标记 `orderSource=LIQUIDATION`，进入对应 Symbol 的正常订单簿/撮合链路；
-  - 强平采用受保护 IOC；每次提交强平订单前重新校验 Mark Price、盘口和价格保护；
-  - Mark Price 或盘口不合格时暂停提交新的强平 IOC；
-  - `LIQUIDATION_FILL_SETTLED` 表示 Ledger 已完成对应成交的资金和仓位结算，不等于 Matching 刚产生 Trade。
-- **尚未确定的问题**：
-  - 下单确认；
-  - Matching 拒绝；
-  - 部分成交；
-  - IOC 未成交；
-  - 撤单与撤单确认；
-  - 超时与结果未知；
-  - 重复执行命令的幂等处理。
-- **依赖模块**：Matching、Ledger、Risk Engine
-- **验收标准**：待讨论（需覆盖各状态的幂等/恢复验收）
-
-### [V1-LS-OPEN-P0-003] 每次成交后的风险复核
-
-- **状态**：PARTIALLY_FROZEN
-- **所属模块**：Liquidation Service
-- **问题背景**：V1 已有 SETTLING/RECHECKING/INSURANCE/ADL 流程节点，但成交结算与风险复核之间的转换条件尚未冻结。
-- **当前已确定内容**：
-  - LS 拥有独立持久化工作流状态机，主线包含 SETTLING、RECHECKING、INSURANCE、ADL；
-  - Ledger 业务状态是强平业务状态唯一权威；LS 只维护本地编排状态；
-  - 强平订单必须走正常撮合事实链路，Matching 不直接修改资金/仓位；
-  - `LIQUIDATION_FILL_SETTLED` 表示 Ledger 结算完成。
-- **尚未确定的问题**：
-  - Matching Fill 与 Ledger Settlement 的关联；
-  - 何时进入 SETTLING；
-  - Ledger 结算确认后何时 RECHECK；
-  - 继续强平、完成、Insurance、ADL 的转换条件。
-- **依赖模块**：Matching、Ledger、Risk Engine、Insurance Fund
-- **验收标准**：待讨论（需覆盖部分成交/失败/重试场景）
-
-### [V1-LS-OPEN-P0-004] 执行命令幂等体系
+### [V1-LS-OPEN-P1-005] 监控指标、告警阈值、审计日志和运维大盘
 
 - **状态**：OPEN
-- **所属模块**：Liquidation Service
-- **问题背景**：V1 已冻结创建任务的 requestId/commandId 幂等，但强平执行、撤单、重试、结算等命令的幂等体系尚未讨论。
-- **当前已确定内容**：
-  - 创建任务使用 `requestId = "LIQ-CREATE:" + candidateEventId`；
-  - 相同 requestId 返回第一次成功结果；同一活动强平 scope 返回同一 `liquidationId`；
-  - 创建任务、强平保护、幂等记录和 Outbox 在同一次 Ledger Apply 完成；
-  - 后续执行、撤单、结算命令需要独立 commandId 幂等体系，尚未冻结。
+- **所属模块**：Liquidation Service / Risk Recovery Saga
+- **问题背景**：V1 尚未冻结 LS、Saga 和 ADL Scheduler 的监控指标、告警阈值、审计日志和运维大盘。
+- **当前已确定内容**：无（尚未讨论）。
 - **尚未确定的问题**：
-  - 创建任务之外的 execution commandId；
-  - 下单、撤单、重试、结算分别如何幂等；
-  - executionId / clientOrderId / exchangeOrderId 的关联关系。
-- **依赖模块**：Ledger、Matching、Risk Engine
-- **验收标准**：待讨论（需定义稳定幂等键与重复处理规则）
+  - 监控指标；
+  - 告警阈值；
+  - 审计日志；
+  - 运维大盘。
+- **依赖模块**：LS、Saga、ADL Scheduler、Ledger、Matching、Market Data
+- **验收标准**：待讨论（需给出指标/阈值/审计清单）
 
-### [V1-LS-OPEN-P0-005] 多实例并发控制与 Fencing
 
-- **状态**：PARTIALLY_FROZEN
-- **所属模块**：Liquidation Service
-- **问题背景**：V1 已确定 Ledger 活动任务唯一性和服务重启恢复，但多 LS 实例如何领取任务、旧 Worker 如何被 fencing 尚未冻结。
+### [V1-XMOD-OPEN-005] TDengine 版本相关 schema/upsert 行为测试
+
+- **状态**：OPEN
+- **所属模块**：Market Data / TDengine
+- **问题背景**：V1 已确定 TDengine 使用时序行情/Kline 存储，但具体版本的 schema/upsert 行为尚未验证。
 - **当前已确定内容**：
-  - Ledger StateMachine 保证同一强平范围最多一个活动任务；
-  - LS 本地去重只能优化性能，不能作为唯一性正确性边界；
-  - 服务重启后从未完成 Inbox、Task、Execution 恢复；
-  - 重试不得产生重复经济效果。
+  - 行情历史时序数据使用 TDengine；
+  - Kline 保存 8 个周期，查询只读已存储数据；
+  - Kline 业务主键 `symbol + interval + openTime`。
 - **尚未确定的问题**：
-  - 多个 LS 实例如何领取任务；
-  - 租约或分布式锁是否需要；
-  - 旧 Worker 如何被 fencing；
-  - 防止双 Worker 对同一任务重复下单。
-- **依赖模块**：Ledger、MySQL、Matching
-- **验收标准**：待讨论（需提供双 Worker/故障切换验证）
+  - TDengine 具体版本；
+  - schema/upsert 行为测试；
+  - 与 Kline correction/revision 的兼容性。
+- **依赖模块**：Market Data、Kline、TDengine
+- **验收标准**：待讨论（需提供版本/写入/查询测试结果）
 
-### [V1-LS-OPEN-P0-006] 失败与重试策略
+### [V1-XMOD-OPEN-007] 目标 TPS、延迟和容量基准测试
 
-- **状态**：PARTIALLY_FROZEN
-- **所属模块**：Liquidation Service
-- **问题背景**：V1 已冻结 FAILED 不解除强平义务、重试不得重复经济效果，但重试分层、退避、上限和恢复规则尚未冻结。
+- **状态**：OPEN
+- **所属模块**：跨模块（容量/性能）
+- **问题背景**：V1 尚未提供目标 TPS、延迟和容量压测结果，不能写成已达成指标。
 - **当前已确定内容**：
-  - `FAILED` 是异常状态，不表示强平义务解除；
-  - 失败时不得擅自释放保证金、恢复普通交易或取消强平保护；
-  - 对不确定是否 Apply 的情况使用同一 commandId 退避重试/确认；
-  - 超过重试阈值应告警，不能静默丢弃。
+  - 不将尚未验证的性能目标写成系统已达到的性能承诺；
+  - 节点资源规划与故障后的容量承载必须通过实际压测验证。
 - **尚未确定的问题**：
-  - 重试分层、退避和上限；
-  - 不可恢复错误；
-  - 长时间未决任务；
-  - 任务 FAILED 后如何恢复，不能错误解除强平义务。
-- **依赖模块**：Ledger、Matching、Risk Engine、Wallet
-- **验收标准**：待讨论（需覆盖超时/重启/重复 Apply 场景）
+  - 目标 TPS；
+  - 延迟目标；
+  - 容量基准；
+  - 压测场景与通过标准。
+- **依赖模块**：Matching、Ledger、Kafka、Market Data、LS
+- **验收标准**：待讨论（需提供基准测试报告）
 
-### [V1-LS-OPEN-P0-007] Ledger 与 Matching 事实对账
+## PARTIALLY_FROZEN
 
-- **状态**：PARTIALLY_FROZEN
-- **所属模块**：Liquidation Service
-- **问题背景**：V1 已冻结 Result/Business Event 分离和 eventId 幂等，但 Matching 成交、Ledger 结算与 LS 本地状态之间的完整对账/补偿尚未冻结。
-- **当前已确定内容**：
-  - Result 表示命令处理结果；Business Event 表示 Ledger 已发生的业务事实；
-  - `ledger.liquidation-event` 由 Ledger Outbox 发布，LS 按 eventId 幂等消费；
-  - 本地状态与 Ledger 不一致时以 Ledger 为准并重新对账；
-  - LS 不得伪造 Ledger 状态或自行解除强平保护；
-  - Matching 刚产生 Trade 不等于 Ledger 已完成结算。
-- **尚未确定的问题**：
-  - Matching 已成交但 Ledger 尚未结算；
-  - Ledger 事件延迟/重复；
-  - LS 本地状态与 Ledger 状态不一致；
-  - Outbox/Kafka 恢复和补偿机制。
-- **依赖模块**：Ledger、Matching、Kafka
-- **验收标准**：待讨论（需覆盖对账差异发现与补偿闭环）
-
-### [V1-LS-OPEN-P1-001] LS 启动恢复与任务扫描顺序
-
-- **状态**：PARTIALLY_FROZEN
-- **所属模块**：Liquidation Service
-- **问题背景**：V1 已冻结服务重启后从未完成 Inbox、Task、Execution 恢复，但恢复和扫描的详细顺序尚未讨论。
-- **当前已确定内容**：
-  - LS 使用 MySQL 的 `liquidation_task`、`liquidation_execution`、`liquidation_inbox`；
-  - 服务重启后从未完成 Inbox、Task、Execution 恢复；
-  - 本地状态以 Ledger 为准并重新对账。
-- **尚未确定的问题**：
-  - LS 启动恢复与任务扫描的详细顺序；
-  - 恢复期间如何避免与在线 Worker 重复执行；
-  - 扫描失败/中断后的恢复点。
-- **依赖模块**：MySQL、Ledger
-- **验收标准**：待讨论（需提供重启/中断恢复测试）
-
-### [V1-LS-OPEN-P1-002] Inbox、Task、Execution 保留周期与归档
+### [V1-LS-OPEN-P1-002] Inbox、Task、Execution、Command 保留周期与归档
 
 - **状态**：PARTIALLY_FROZEN
 - **所属模块**：Liquidation Service
@@ -171,55 +80,28 @@ module: V1 / Open Items
   - Inbox 保留时间必须足够长，不能因短期清理使旧消息重新产生业务效果；
   - 不得持有 MySQL 长事务或行锁等待 Ledger 网络调用。
 - **尚未确定的问题**：
-  - Inbox、Task、Execution 的保留周期；
+  - Inbox、Task、Execution、Command 的保留周期；
   - 归档策略、清理任务和恢复兼容性。
 - **依赖模块**：MySQL、Ledger、Matching
 - **验收标准**：待讨论（需结合恢复/审计需求给出周期）
 
-### [V1-LS-OPEN-P1-003] 保险基金与 ADL 详细编排状态机与跨服务 Saga
+### [V1-LS-OPEN-P1-004] 人工运维告警等级、审批流程落地细节和审计保留周期
 
 - **状态**：PARTIALLY_FROZEN
-- **所属模块**：Liquidation Service
-- **问题背景**：V1 已冻结 Insurance Fund → ADL → 平台承担的处理顺序和 ADL 原则，但详细编排状态机与跨服务 Saga 尚未冻结。
+- **所属模块**：Liquidation Service / Risk Recovery Saga
+- **问题背景**：V1 已冻结人工运维允许/禁止操作和角色模型，但告警等级、审批流程落地和审计保留周期尚未确定。
 - **当前已确定内容**：
-  - 穿仓 deficit 按 non-recourse 风险负债处理；处理顺序 Insurance Fund → ADL → 平台承担剩余损失；
-  - Insurance Fund 使用独立第 4 个 Ledger Group；V1 仅使用 USDT 保险基金账务；
-  - ADL 按同一币对反向盈利仓位候选排名，score 使用 `P × L`；使用最新风险快照；Ledger 重新权威校验；
-  - ADL 通过正常订单簿执行；跨 User Shard 采用 Saga/分步处理，不要求跨 Shard Raft 原子事务。
+  - 允许操作：QUERY_STATUS、RECONCILE、RETRY_COMMAND、REPLAY_EVENT、RESUME_SAGA、PAUSE_SAGA；
+  - 禁止直接修改权威金额、手动改 Saga 为 COMPLETED、绕过 ADL 终止条件、用新身份替代 UNKNOWN 原命令、绕过 Fencing Token；
+  - 角色：Observer、Operator、Approver；RESUME_SAGA 双人审批；
+  - 人工只能改变执行控制，不能伪造或改写业务事实。
 - **尚未确定的问题**：
-  - 保险基金与 ADL 的详细编排状态机；
-  - 跨服务 Saga 的失败/补偿/重试状态；
-  - ADL 完整精确定义和边界公式的落地规范；
-  - 长时间未决 Insurance/ADL 任务的恢复。
-- **依赖模块**：Ledger、Insurance Fund Ledger、ADL、Matching
-- **验收标准**：待讨论（需提供跨分片 Saga 故障注入验收）
+  - 人工运维告警等级；
+  - 审批流程落地细节；
+  - 审计保留周期。
+- **依赖模块**：LS、Ledger、Insurance Fund、安全/权限、审计
+- **验收标准**：待讨论（需给出权限矩阵和审计保留要求）
 
-### [V1-LS-OPEN-P1-004] 长时间卡住任务的人工介入、审计和权限
-
-- **状态**：OPEN
-- **所属模块**：Liquidation Service
-- **问题背景**：V1 尚未讨论长时间卡住任务的运维介入、审计和权限模型。
-- **当前已确定内容**：无（尚未讨论）。
-- **尚未确定的问题**：
-  - 人工介入的触发条件、审批和操作边界；
-  - 人工操作审计、权限与双人复核；
-  - 人工介入后如何恢复自动流程。
-- **依赖模块**：Ledger、Risk Engine、安全/权限、审计
-- **验收标准**：待讨论（需给出权限矩阵和审计要求）
-
-### [V1-LS-OPEN-P1-005] 监控指标、告警阈值、审计日志和运维操作
-
-- **状态**：OPEN
-- **所属模块**：Liquidation Service
-- **问题背景**：V1 尚未冻结 LS 的监控、告警、审计日志和运维操作规范。
-- **当前已确定内容**：无（尚未讨论）。
-- **尚未确定的问题**：
-  - 监控指标；
-  - 告警阈值；
-  - 审计日志；
-  - 运维操作流程。
-- **依赖模块**：LS、Ledger、Matching、Oracle/Market Data、运维平台
-- **验收标准**：待讨论（需给出指标/阈值/审计清单）
 
 ### [V1-LS-OPEN-P1-006] 强平事件和命令的最终 Schema、字段编号与兼容规则
 
@@ -240,6 +122,76 @@ module: V1 / Open Items
   - 跨 Topic 顺序假设的最终验证。
 - **依赖模块**：Ledger、Matching、Kafka
 - **验收标准**：待讨论（需通过 Schema 兼容性评审）
+
+### [V1-LS-OPEN-P1-007] 强平命令 ID 最终编码、数据库字段与唯一索引
+
+- **状态**：PARTIALLY_FROZEN
+- **所属模块**：Liquidation Service
+- **问题背景**：V1 已冻结 Task/Execution/Command/ClientOrder/ExchangeOrder/FillEvent 等身份层次，但最终编码、数据库字段和唯一索引仍待实现设计。
+- **当前已确定内容**：
+  - `liquidationId`、`executionId`、`commandId`、`clientOrderId`、`exchangeOrderId`、`fillEventId` 的身份职责已区分；
+  - Matching 负责订单创建幂等；Ledger 负责 fillEventId 成交账务幂等；LS 不自行结算成交。
+- **尚未确定的问题**：
+  - ID 最终编码格式；
+  - 数据库字段；
+  - 数据库唯一索引。
+- **依赖模块**：LS、Ledger、Matching、MySQL
+- **验收标准**：待讨论（需给出 ID 编码与唯一约束设计）
+
+
+### [V1-LS-OPEN-P1-008] Saga、Lease 与重试超时参数
+
+- **状态**：PARTIALLY_FROZEN
+- **所属模块**：Risk Recovery Saga / Liquidation Service
+- **问题背景**：V1 已冻结 Saga 状态机、UNKNOWN/重试/BLOCKED 原则和 Lease 使用数据库时间、Fencing Token 原则，但具体超时/重试/续租参数尚未冻结。
+- **当前已确定内容**：
+  - Saga 状态流和 `BLOCKED` 异常处理已冻结；
+  - 命令超时进入 UNKNOWN，步骤超时触发恢复检查，Saga 超时告警/升级、不自动终止；
+  - 技术异常有界指数退避；达到重试限制进入 BLOCKED；
+  - Lease 使用 MySQL 数据库时间，续租校验 ownerId/Token，接管递增 Token，续租失败立即停止新调度。
+- **尚未确定的问题**：
+  - Saga 各命令、步骤、整体超时阈值；
+  - Saga 有界重试次数和指数退避参数；
+  - Lease 时长、续租间隔、故障接管等待参数。
+- **依赖模块**：LS、MySQL、Ledger、Kafka
+- **验收标准**：待讨论（需回测/故障演练给出参数）
+
+
+### [V1-LS-OPEN-P1-009] ADL Scheduler 数据库、Lease SQL 与 Fencing 实现细节
+
+- **状态**：PARTIALLY_FROZEN
+- **所属模块**：ADL Symbol FIFO Scheduler
+- **问题背景**：9 项 ADL Symbol Scheduler 业务需求已冻结，但数据库最终 Schema、SQL 原子性、隔离级别和 Token 实现细节尚未冻结。
+- **当前已确定内容**：
+  - 同 Symbol 严格 FIFO，队首 BLOCKED 不自动跳过；
+  - 入队由 `bankruptcyId` 幂等，`queueSequence` 由 MySQL 持久化序列分配；
+  - 入队/序列分配/队列记录/Outbox 同一 MySQL 事务；
+  - Scheduler Fencing 作用域为 `symbol`，与 Saga `sagaId` Fencing 分开；
+  - Lease 使用数据库时间，续租/接管校验 ownerId/Token。
+- **尚未确定的问题**：
+  - ADL Scheduler 数据库最终 Schema、索引和 SQL；
+  - Lease 获取、续租、释放、接管的具体原子 SQL 与隔离级别验证；
+  - Fencing Token 溢出保护、持久化字段类型及验证实现；
+  - FIFO 入队并发、重复事件和事务失败验收。
+- **依赖模块**：LS、ADL Engine、Ledger、MySQL
+- **验收标准**：待讨论（需提供并发/事务失败/隔离级别测试）
+
+
+### [V1-LS-OPEN-P1-010] ADL Scheduler 故障演练与监控阈值
+
+- **状态**：PARTIALLY_FROZEN
+- **所属模块**：ADL Symbol FIFO Scheduler
+- **问题背景**：V1 已冻结 Scheduler/Lease/Fencing/Reconciliation 业务规则，但故障演练和监控阈值尚未确定。
+- **当前已确定内容**：
+  - Scheduler 内部 Reconciliation Worker 负责 Saga/Scheduler 状态一致性；
+  - 无法确认的状态一律阻塞，不推进 FIFO；
+  - Scheduler 崩溃、网络分区、MySQL 不可用、旧 Worker 恢复时必须核对持久化状态和 Token。
+- **尚未确定的问题**：
+  - Scheduler 崩溃、网络分区、MySQL 不可用、旧 Worker 恢复等故障演练；
+  - 队首阻塞时间、队列长度、Lease 续租失败、Reconciliation 异常等监控阈值。
+- **依赖模块**：ADL Scheduler、Saga、MySQL、LS、监控平台
+- **验收标准**：待讨论（需故障演练报告与阈值配置）
+
 
 ### [V1-XMOD-OPEN-001] Raft 故障切换、旧 Leader fencing、Outbox 重放故障注入测试
 
@@ -308,22 +260,6 @@ module: V1 / Open Items
 - **依赖模块**：Risk Engine、Ledger、LS
 - **验收标准**：待讨论（需回测和配置验收）
 
-### [V1-XMOD-OPEN-005] TDengine 版本相关 schema/upsert 行为测试
-
-- **状态**：OPEN
-- **所属模块**：Market Data / TDengine
-- **问题背景**：V1 已确定 TDengine 使用时序行情/Kline 存储，但具体版本的 schema/upsert 行为尚未验证。
-- **当前已确定内容**：
-  - 行情历史时序数据使用 TDengine；
-  - Kline 保存 8 个周期，查询只读已存储数据；
-  - Kline 业务主键 `symbol + interval + openTime`。
-- **尚未确定的问题**：
-  - TDengine 具体版本；
-  - schema/upsert 行为测试；
-  - 与 Kline correction/revision 的兼容性。
-- **依赖模块**：Market Data、Kline、TDengine
-- **验收标准**：待讨论（需提供版本/写入/查询测试结果）
-
 ### [V1-XMOD-OPEN-006] Kafka 生产配置（非 symbol 主链 Topic）
 
 - **状态**：PARTIALLY_FROZEN
@@ -342,40 +278,109 @@ module: V1 / Open Items
 - **依赖模块**：Kafka、Matching、Ledger、LS、Market Data
 - **验收标准**：待讨论（需压测/容量评审）
 
-### [V1-XMOD-OPEN-007] 目标 TPS、延迟和容量基准测试
+### [V1-XMOD-OPEN-008] 强平 IOC 与 ADL 安全上限执行参数
 
-- **状态**：OPEN
-- **所属模块**：跨模块（容量/性能）
-- **问题背景**：V1 尚未提供目标 TPS、延迟和容量压测结果，不能写成已达成指标。
+- **状态**：PARTIALLY_FROZEN
+- **所属模块**：跨模块（Liquidation Execution / ADL）
+- **问题背景**：V1 已冻结强平执行调度原则、IOC/滑点保护原则和 ADL `POLICY_LIMIT_REACHED` 终止类型，但具体执行参数尚未冻结。
 - **当前已确定内容**：
-  - 不将尚未验证的性能目标写成系统已达到的性能承诺；
-  - 节点资源规划与故障后的容量承载必须通过实际压测验证。
+  - 同一 Task 串行执行，分批 IOC，下一笔 IOC 等待上一笔 Completion Barrier；
+  - 新 IOC 前检查 Mark Price、盘口和滑点保护；
+  - ADL 合法终止类型包括 `RECOVERY_COMPLETED`、`CANDIDATES_EXHAUSTED`、`POLICY_LIMIT_REACHED`；达到安全限制后剩余部分进入平台损失。
 - **尚未确定的问题**：
-  - 目标 TPS；
-  - 延迟目标；
-  - 容量基准；
-  - 压测场景与通过标准。
-- **依赖模块**：Matching、Ledger、Kafka、Market Data、LS
-- **验收标准**：待讨论（需提供基准测试报告）
+  - 强平执行次数；
+  - 单次执行总时长；
+  - 单笔 IOC 数量；
+  - 滑点保护具体参数；
+  - ADL `POLICY_LIMIT_REACHED` 对应的具体安全执行上限。
+- **依赖模块**：LS、Risk Engine、Ledger、Matching、ADL Engine
+- **验收标准**：待讨论（需回测/风控验收）
 
-## 附录 A：V1 明确暂不纳入 / 不主动重开（Frozen negative scope，非 Open）
 
-以下内容为 V1 已冻结的范围边界，不属于 Open Items，不计入 Open 数量：
+## FROZEN / RESOLVED 索引
 
-- 不做 V1 动态 User Shard 扩容与迁移。
-- 不做跨币对用户结算双边 Posting。
-- 不把每次 Mark Price 更新写入 Ledger Raft。
-- 不增加此前明确暂缓的 Mark Price 质量评估模块。
-- 不将 WebSocket 模块重新纳入当前讨论，除非明确提出变更。
-- 不将 Kline 模块重新纳入当前讨论，除非明确提出变更。
-- 不在 Risk Engine 已冻结后主动重开其模块设计。
-- 不将 MySQL 作为 Ledger 资金账务权威。
-- 不让 Matching 直接修改 Ledger 资金或仓位。
-- 不让 Risk Engine 直接执行强平或修改账户。
-- 不把服务本地去重作为跨故障唯一正确性边界。
-- 不使用 float/double 处理交易金额、价格和数量。
+以下为 2027-01-02 基线新增的 37 个已冻结需求及 2027-01-01 历史冻结需求索引。正文在对应详细页面。
+
+### 2027-01-02 冻结需求（37 个）
+
+| 需求 ID | 名称 | 基线 | 详细文档 |
+|---|---|---|---|
+| `LIQUIDATION-EXECUTION-COMMAND-IDEMPOTENCY-001` | 强平执行命令幂等 | 2027-01-02 | [liquidation-execution.md](../01-domain/v1/liquidation-execution.md) |
+| `LIQUIDATION-ORDER-AUTHORIZATION-001` | 强平订单创建与授权 | 2027-01-02 | [liquidation-execution.md](../01-domain/v1/liquidation-execution.md) |
+| `LIQUIDATION-MATCHING-ORDER-EVENT-PROTOCOL-001` | 强平订单事件协议 | 2027-01-02 | [liquidation-execution.md](../01-domain/v1/liquidation-execution.md) |
+| `LIQUIDATION-ORDER-UNKNOWN-RESULT-001` | 提交超时与 UNKNOWN | 2027-01-02 | [liquidation-execution.md](../01-domain/v1/liquidation-execution.md) |
+| `LIQUIDATION-CANCEL-FILL-RACE-001` | 撤单与成交竞态 | 2027-01-02 | [liquidation-execution.md](../01-domain/v1/liquidation-execution.md) |
+| `LIQUIDATION-EXECUTION-COMPLETION-BARRIER-001` | Execution 完成屏障 | 2027-01-02 | [liquidation-execution.md](../01-domain/v1/liquidation-execution.md) |
+| `LIQUIDATION-TASK-EXECUTION-BLOCKED-001` | Task 与 Execution 分离 | 2027-01-02 | [liquidation-execution.md](../01-domain/v1/liquidation-execution.md) |
+| `LIQUIDATION-WORKER-FENCING-001` | LS 多实例 Fencing | 2027-01-02 | [liquidation-execution.md](../01-domain/v1/liquidation-execution.md) |
+| `LIQUIDATION-EXECUTION-SCHEDULING-001` | 强平执行调度 | 2027-01-02 | [liquidation-execution.md](../01-domain/v1/liquidation-execution.md) |
+| `LIQUIDATION-POST-EXECUTION-RISK-RECHECK-001` | 成交后风险复核 | 2027-01-02 | [liquidation-execution.md](../01-domain/v1/liquidation-execution.md) |
+| `LIQUIDATION-FAILURE-RETRY-POLICY-001` | 失败分类与重试 | 2027-01-02 | [liquidation-execution.md](../01-domain/v1/liquidation-execution.md) |
+| `LIQUIDATION-LEDGER-MATCHING-RECONCILIATION-001` | Ledger / Matching 对账 | 2027-01-02 | [liquidation-execution.md](../01-domain/v1/liquidation-execution.md) |
+| `LIQUIDATION-SERVICE-STARTUP-RECOVERY-001` | LS 启动恢复 | 2027-01-02 | [liquidation-execution.md](../01-domain/v1/liquidation-execution.md) |
+| `LIQUIDATION-RISK-RECOVERY-SAGA-OWNERSHIP-001` | Saga 模块归属 | 2027-01-02 | [bankruptcy-insurance-adl.md](../01-domain/v1/bankruptcy-insurance-adl.md) |
+| `BANKRUPTCY-RECORD-CREATION-001` | Bankruptcy 创建 | 2027-01-02 | [bankruptcy-insurance-adl.md](../01-domain/v1/bankruptcy-insurance-adl.md) |
+| `INSURANCE-FUND-BANKRUPTCY-COVERAGE-001` | Insurance Fund 赔付 | 2027-01-02 | [bankruptcy-insurance-adl.md](../01-domain/v1/bankruptcy-insurance-adl.md) |
+| `ADL-BANKRUPTCY-RECOVERY-COORDINATION-001` | ADL Recovery 协同 | 2027-01-02 | [bankruptcy-insurance-adl.md](../01-domain/v1/bankruptcy-insurance-adl.md) |
+| `BANKRUPTCY-PLATFORM-LOSS-ACCOUNTING-001` | 平台承担剩余穿仓损失 | 2027-01-02 | [bankruptcy-insurance-adl.md](../01-domain/v1/bankruptcy-insurance-adl.md) |
+| `ADL-RECOVERY-COVERAGE-AGGREGATION-001` | ADL 覆盖金额跨 Shard 汇总 | 2027-01-02 | [bankruptcy-insurance-adl.md](../01-domain/v1/bankruptcy-insurance-adl.md) |
+| `RISK-RECOVERY-SAGA-STATE-MACHINE-001` | Saga 状态机与持久化恢复 | 2027-01-02 | [risk-recovery-saga.md](../01-domain/v1/risk-recovery-saga.md) |
+| `RISK-RECOVERY-SAGA-EVENT-RELIABILITY-001` | Inbox / Outbox 可靠性 | 2027-01-02 | [risk-recovery-saga.md](../01-domain/v1/risk-recovery-saga.md) |
+| `RISK-RECOVERY-SAGA-WORKER-FENCING-001` | Saga Worker Fencing | 2027-01-02 | [risk-recovery-saga.md](../01-domain/v1/risk-recovery-saga.md) |
+| `RISK-RECOVERY-SAGA-TIMEOUT-RETRY-001` | 超时、重试和 UNKNOWN | 2027-01-02 | [risk-recovery-saga.md](../01-domain/v1/risk-recovery-saga.md) |
+| `RISK-RECOVERY-SAGA-OPERATIONS-001` | 人工介入与运维权限 | 2027-01-02 | [risk-recovery-saga.md](../01-domain/v1/risk-recovery-saga.md) |
+| `RISK-RECOVERY-SAGA-COMPENSATION-POLICY-001` | 正向恢复，不自动回滚 | 2027-01-02 | [risk-recovery-saga.md](../01-domain/v1/risk-recovery-saga.md) |
+| `ADL-CONCURRENT-RECOVERY-POSITION-RESERVATION-001` | 并发 Recovery 仓位预留 | 2027-01-02 | [adl-position-reservation.md](../01-domain/v1/adl-position-reservation.md) |
+| `ADL-REDUCE-ONLY-ORDER-RESERVATION-001` | 普通平仓与 ADL 共享预留 | 2027-01-02 | [adl-position-reservation.md](../01-domain/v1/adl-position-reservation.md) |
+| `ADL-REDUCE-ONLY-RESERVATION-LIFECYCLE-001` | 减仓预留生命周期 | 2027-01-02 | [adl-position-reservation.md](../01-domain/v1/adl-position-reservation.md) |
+| `ADL-SYMBOL-RECOVERY-SCHEDULING-001` | Symbol FIFO 调度 | 2027-01-02 | [adl-symbol-scheduler.md](../01-domain/v1/adl-symbol-scheduler.md) |
+| `ADL-SYMBOL-SCHEDULER-FENCING-001` | Symbol 级调度执行权 | 2027-01-02 | [adl-symbol-scheduler.md](../01-domain/v1/adl-symbol-scheduler.md) |
+| `ADL-SYMBOL-SCHEDULER-BLOCKED-HEAD-OF-LINE-001` | 队首阻塞 | 2027-01-02 | [adl-symbol-scheduler.md](../01-domain/v1/adl-symbol-scheduler.md) |
+| `ADL-SYMBOL-QUEUE-ENQUEUE-IDEMPOTENCY-001` | FIFO 入队原子性与幂等 | 2027-01-02 | [adl-symbol-scheduler.md](../01-domain/v1/adl-symbol-scheduler.md) |
+| `ADL-SYMBOL-QUEUE-START-ATOMICITY-001` | 队首启动原子性 | 2027-01-02 | [adl-symbol-scheduler.md](../01-domain/v1/adl-symbol-scheduler.md) |
+| `ADL-SYMBOL-QUEUE-COMPLETION-ADVANCEMENT-001` | 完成与队列释放 | 2027-01-02 | [adl-symbol-scheduler.md](../01-domain/v1/adl-symbol-scheduler.md) |
+| `ADL-SYMBOL-SCHEDULER-SAGA-CONSISTENCY-001` | Scheduler / Saga 状态一致性 | 2027-01-02 | [adl-symbol-scheduler.md](../01-domain/v1/adl-symbol-scheduler.md) |
+| `ADL-SYMBOL-SCHEDULER-RECONCILIATION-001` | Scheduler / Saga 对账 | 2027-01-02 | [adl-symbol-scheduler.md](../01-domain/v1/adl-symbol-scheduler.md) |
+| `ADL-SYMBOL-LEASE-LIFECYCLE-001` | Lease 生命周期、续租与接管 | 2027-01-02 | [adl-symbol-scheduler.md](../01-domain/v1/adl-symbol-scheduler.md) |
+
+### 2027-01-01 历史冻结需求（15 个，保留）
+
+| 需求 ID | 名称 | 基线 | 详细文档 |
+|---|---|---|---|
+| `LIQUIDATION-WORKFLOW-STATE-MACHINE-001` | 职责边界与工作流 | 2027-01-01 | [liquidation-service.md](../01-domain/v1/liquidation-service.md) |
+| `LIQUIDATION-TASK-UNIQUENESS-001` | 强平任务唯一性 | 2027-01-01 | [liquidation-service.md](../01-domain/v1/liquidation-service.md) |
+| `LIQUIDATION-CANDIDATE-INBOX-001` | 候选 Inbox | 2027-01-01 | [liquidation-service.md](../01-domain/v1/liquidation-service.md) |
+| `LIQUIDATION-STATE-OWNERSHIP-001` | 状态归属 | 2027-01-01 | [liquidation-service.md](../01-domain/v1/liquidation-service.md) |
+| `LIQUIDATION-PERSISTENCE-MODEL-001` | LS 持久化模型 | 2027-01-01 | [liquidation-service.md](../01-domain/v1/liquidation-service.md) |
+| `LIQUIDATION-ID-GENERATION-001` | ID 体系 | 2027-01-01 | [liquidation-service.md](../01-domain/v1/liquidation-service.md) |
+| `LIQUIDATION-REQUEST-IDEMPOTENCY-001` | requestId 幂等 | 2027-01-01 | [liquidation-service.md](../01-domain/v1/liquidation-service.md) |
+| `LIQUIDATION-LEDGER-COMMAND-CHANNEL-001` | Ledger 命令通道 | 2027-01-01 | [liquidation-service.md](../01-domain/v1/liquidation-service.md) |
+| `LIQUIDATION-LEDGER-RESULT-CATEGORY-001` | Ledger 命令结果类别 | 2027-01-01 | [liquidation-service.md](../01-domain/v1/liquidation-service.md) |
+| `LIQUIDATION-LEDGER-AUTHORITATIVE-RECHECK-001` | Ledger 权威风险复核 | 2027-01-01 | [liquidation-service.md](../01-domain/v1/liquidation-service.md) |
+| `LIQUIDATION-LEDGER-MARK-PRICE-INGRESS-001` | Ledger Mark Price Ingress | 2027-01-01 | [liquidation-service.md](../01-domain/v1/liquidation-service.md) |
+| `LIQUIDATION-CROSS-PRICE-SNAPSHOT-001` | Cross 多币对价格快照 | 2027-01-01 | [liquidation-service.md](../01-domain/v1/liquidation-service.md) |
+| `LIQUIDATION-CROSS-SNAPSHOT-VERSION-BINDING-001` | Cross 账户/仓位版本绑定 | 2027-01-01 | [liquidation-service.md](../01-domain/v1/liquidation-service.md) |
+| `LIQUIDATION-MARK-PRICE-FRESHNESS-VALIDATION-001` | Mark Price Freshness Validation | 2027-01-01 | [liquidation-service.md](../01-domain/v1/liquidation-service.md) |
+| `LIQUIDATION-EXECUTION-PRICE-REVALIDATION-001` | Mark Price Admission 与执行前重新校验 | 2027-01-01 | [liquidation-service.md](../01-domain/v1/liquidation-service.md) |
+
+## OUT_OF_SCOPE / ARCHIVED
+
+- Risk Engine 需求讨论已关闭，不主动重开。
+- WebSocket 需求讨论已关闭，不主动重开。
+- Kline 需求讨论已关闭，不主动重开。
+- 原 Liquidation Execution 模块讨论已结束；2027-01-02 的 Liquidation Execution 冻结需求不重开，Risk Recovery Saga 为独立职责。
+- V1 不新增独立 Risk Recovery Orchestrator 服务；Saga 留在 Liquidation Service 内部。
+- V1 不新增第 5 个 Ledger JRaft Group；Insurance Fund Ledger Group 为第 4 个。
+- V1 不支持动态 User Shard 扩容/迁移；不跨币对用户结算双边 Posting；仅使用 USDT 结算资产。
+- 不做跨 Raft Group 原子事务；不依赖 Kafka 端到端 Exactly Once；不自动回滚已完成经济事实。
+- 同 Symbol ADL 不允许并发 Recovery、优先级插队或自动跳过 BLOCKED 队首。
+- 历史其他版本方案归档，不混入 V1 冻结基线。
+
+## 更新记录
+
+- 2027-01-02：按 V1 Frozen Requirements 1.0 基线迁移 37 个显式冻结需求至详细页面；Open Items 仅保留 OPEN/PARTIALLY_FROZEN；冻结需求只保留索引；补充 ADL Scheduler、Lease/Fencing、Saga 超时/重试、IOC/ADL 安全上限、监控故障演练等待定项。
 
 ## 来源
 
-- V1 需求基线：`V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md`（2027-01-01，sha256 `76dff5d54915c7e0a54d9a01a79398005e8352c9f004cbb85aa136da13b39d8f`）。
-- 已冻结内容见 [V1 总览](../01-domain/v1/README.md)、[Liquidation Service](../01-domain/v1/liquidation-service.md)。
+- V1 需求基线：`V1_Frozen_Requirements_Baseline_2027-01-02.md`（2027-01-02，sha256 `547d2a424f9ef8e738048ab21f64bc01cc36e2381765929d2c91d9dd145a233d`）。
+- 历史 V1 需求基线：`V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md`（2027-01-01）。

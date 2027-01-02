@@ -34,4 +34,5 @@ updated: 2027-01-01
 - 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`。
 - 开发规范与约束汇总：`开发规范与约束-汇总.md`。
 - V1 已冻结需求基线：`V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md`。
+- V1 需求基线 1.0：`V1_Frozen_Requirements_Baseline_2027-01-02.md`。
 - 现有 Wiki：本文件历史内容。

@@ -1,7 +1,7 @@
 ---
 status: approved
 owner: lead
-updated: 2027-01-01
+updated: 2027-01-02
 requirement_status: Partially Frozen
 requirement_source: V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md
 module: V1 / Liquidation Service
@@ -9,7 +9,14 @@ module: V1 / Liquidation Service
 
 # V1 需求基线 · Liquidation Service
 
-> 需求状态：**Partially Frozen**。§7/§8 已冻结；§11 的 LS P0/P1 Open Items 见 [09-open-questions/v1-open-items.md](../../09-open-questions/v1-open-items.md)。
+> 需求状态：**Partially Frozen**。本页保留 2027-01-01 的 LS 流程/状态/持久化/强平原则。
+> 2027-01-02 基线新增的冻结需求见：
+> [Liquidation Execution](liquidation-execution.md)、
+> [Bankruptcy / Insurance / ADL](bankruptcy-insurance-adl.md)、
+> [Risk Recovery Saga](risk-recovery-saga.md)、
+> [ADL 仓位预留](adl-position-reservation.md)、
+> [ADL Symbol FIFO Scheduler](adl-symbol-scheduler.md)。
+> 剩余 Open Items 见 [09-open-questions/v1-open-items.md](../../09-open-questions/v1-open-items.md)。
 
 ## 7. Liquidation Service（当前重点模块，已冻结部分）
 

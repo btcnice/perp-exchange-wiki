@@ -1,9 +1,9 @@
 ---
 status: approved
 owner: lead
-updated: 2027-01-01
+updated: 2027-01-02
 requirement_status: Frozen
-requirement_source: V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md
+requirement_source: V1_Frozen_Requirements_Baseline_2027-01-02.md
 module: V1 / Version history
 ---
 
@@ -13,26 +13,13 @@ module: V1 / Version history
 
 ## 13. 需求变更记录
 
-  ------------------------------------------------------------------------------
-  日期                    变更                           状态
-  ----------------------- ------------------------------ -----------------------
-  2027-01-01              汇总 V1 Matching、Ledger、Risk 本文基线
-                          Engine、Liquidation            
-                          Service、Market                
-                          Data、WebSocket、Kline         
-                          已冻结需求                     
-
-  2027-01-01              冻结 Liquidation Service       已冻结
-                          三类消息协议：Command / Result 
-                          / Business Event 独立          
-
-  2027-01-01              冻结 Ledger 同一次             已冻结
-                          StateMachine Apply             
-                          生成创建结果和业务事件 Outbox  
-
-  2027-01-01              冻结 Mark Price admission      已冻结
-                          校验与强平订单执行前重新校验   
-  ------------------------------------------------------------------------------
+| 日期 | 变更 | 状态 |
+|---|---|---|
+| 2027-01-02 | V1 Frozen Requirements - 1.0：Liquidation Execution、Bankruptcy/Insurance/ADL、Risk Recovery Saga、ADL 仓位预留、ADL Symbol FIFO Scheduler 共 37 个显式 ID；Open Items 重新整理 | 已冻结 |
+| 2027-01-01 | 汇总 V1 Matching、Ledger、Risk Engine、Liquidation Service、Market Data、WebSocket、Kline 已冻结需求 | 已冻结 |
+| 2027-01-01 | 冻结 Liquidation Service 三类消息协议：Command / Result / Business Event 独立 | 已冻结 |
+| 2027-01-01 | 冻结 Ledger 同一次 StateMachine Apply 生成创建结果和业务事件 Outbox | 已冻结 |
+| 2027-01-01 | 冻结 Mark Price admission 校验与强平订单执行前重新校验 | 已冻结 |
 
 ## 14. 文档维护规则
 
@@ -46,3 +33,4 @@ module: V1 / Version history
 ## 来源
 
 - V1 需求基线：`V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md`（2027-01-01）。
+- V1 需求基线：`V1_Frozen_Requirements_Baseline_2027-01-02.md`（2027-01-02）。

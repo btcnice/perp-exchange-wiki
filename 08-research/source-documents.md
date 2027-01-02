@@ -6,7 +6,7 @@ updated: 2027-01-01
 
 # 本次整理的源文档登记
 
-> 本页记录本 Wiki 使用的六份源文档，便于追溯。正文未复制进仓库；
+> 本页记录本 Wiki 使用的七份源文档，便于追溯。正文未复制进仓库；
 > 各拆分文档以文件名 + 章节号引用。源文档中的「已确认/建议/示例/未决」标注在拆分文档中保留。
 
 ## 1. 架构基线 V1.1
@@ -72,9 +72,20 @@ updated: 2027-01-01
 | 状态 | V1 范围/架构/Matching/Ledger/Risk/Market Data/WS/Kline 已冻结；LS Partially Frozen；§11 Open Items 未冻结 |
 | 显式需求 ID | 15 个（全部 Liquidation Service，均 Frozen）；其他章节按 Markdown 标题/模块定位 |
 | 拆分到 | `01-domain/v1/` 总览、Matching、Ledger、Risk Engine、Liquidation Service、Market Data、Invariants、Requirements Index、Version History；`09-open-questions/v1-open-items.md` |
-| 冲突 | 与 V2 的 Q30 Topic、LS 命令通道、Topic 清单、Matching 部署规模、Ledger Group 数存在差异，已在 `09-open-questions/v1-open-items.md` 报告，未自行裁决 |
+| 后续基线 | 2027-01-02 V1 需求基线 1.0 为后续冻结基线；历史 V2 方案归档，不混入 V1 |
 
-## 7. 拆分映射
+## 7. V1 需求基线 1.0（2027-01-02）
+
+| 项 | 内容 |
+|---|---|
+| 文件名 | `V1_Frozen_Requirements_Baseline_2027-01-02.md` |
+| 版本/日期 | 1.0 / 2027-01-02；V1 USDT 线性永续合约交易所已冻结需求基线 |
+| sha256 | `547d2a424f9ef8e738048ab21f64bc01cc36e2381765929d2c91d9dd145a233d` |
+| 状态 | 37 个新增显式 ID 全部 FROZEN；旧 15 个冻结 ID 保留；Open Items 见 `09-open-questions/v1-open-items.md` |
+| 拆分到 | `01-domain/v1/liquidation-execution.md`、`bankruptcy-insurance-adl.md`、`risk-recovery-saga.md`、`adl-position-reservation.md`、`adl-symbol-scheduler.md`；Open Items 索引更新 |
+| 说明 | V1 为唯一持续维护需求基线；历史 V2 方案归档，不混入 V1 冻结基线；未冻结项未被标为 FROZEN |
+
+## 8. 拆分映射
 
 ### 4.1 V1.1 源文档
 
@@ -109,7 +120,7 @@ updated: 2027-01-01
 | 开发实施顺序 | [07-roadmap/v2-implementation.md](../07-roadmap/v2-implementation.md) |
 | V2 待确认项 | [09-open-questions/v2-open-items.md](../09-open-questions/v2-open-items.md) |
 
-## 8. 说明
+## 9. 说明
 
 - V1.1 中明确标注「已确认」的决策曾固化在 ADR-0002 至 ADR-0007；V2 重构后，与之冲突的
   ADR-0002/0003/0004/0006 已 deprecated，保留的决策见 ADR-0005/0007/0009。
@@ -134,3 +145,4 @@ updated: 2027-01-01
 - 2026-12-31 架构决策记录：`contract_trading_architecture_decisions_Q8_Q9_Q10_Q11_Q12_Q30_Q31_Q32.md`。
 - 开发规范与约束汇总：`开发规范与约束-汇总.md`。
 - V1 已冻结需求基线：`V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md`。
+- V1 需求基线 1.0：`V1_Frozen_Requirements_Baseline_2027-01-02.md`。
