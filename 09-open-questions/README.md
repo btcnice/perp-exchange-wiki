@@ -21,6 +21,7 @@ updated: 2027-01-01
 > **V1 需求基线更新（2027-01-02）**：V1 的 Open Items（含冻结索引）见
 > [v1-open-items.md](v1-open-items.md)；V1 需求基线总览见
 > [01-domain/v1/README.md](../01-domain/v1/README.md)。V1 为唯一持续维护需求基线。
+> Risk Recovery Saga 的 81 项冻结需求见 `01-domain/v1/` 的消息协议/Saga Step/Attempt/Retry Policy 页面。
 
 ## 详细清单
 

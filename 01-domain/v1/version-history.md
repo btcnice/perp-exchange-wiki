@@ -3,7 +3,7 @@ status: approved
 owner: lead
 updated: 2027-01-02
 requirement_status: Frozen
-requirement_source: V1_Frozen_Requirements_Baseline_2027-01-02.md
+requirement_source: Risk_Recovery_Saga_Frozen_Requirements_2027-01-02.md
 module: V1 / Version history
 ---
 
@@ -16,6 +16,7 @@ module: V1 / Version history
 | 日期 | 变更 | 状态 |
 |---|---|---|
 | 2027-01-02 | V1 Frozen Requirements - 1.0：Liquidation Execution、Bankruptcy/Insurance/ADL、Risk Recovery Saga、ADL 仓位预留、ADL Symbol FIFO Scheduler 共 37 个显式 ID；Open Items 重新整理 | 已冻结 |
+| 2027-01-02 | Risk Recovery Saga 消息协议、命令幂等、错误码治理、Saga Step/Attempt、Retry Policy 共 81 个显式 ID | 已冻结 |
 | 2027-01-01 | 汇总 V1 Matching、Ledger、Risk Engine、Liquidation Service、Market Data、WebSocket、Kline 已冻结需求 | 已冻结 |
 | 2027-01-01 | 冻结 Liquidation Service 三类消息协议：Command / Result / Business Event 独立 | 已冻结 |
 | 2027-01-01 | 冻结 Ledger 同一次 StateMachine Apply 生成创建结果和业务事件 Outbox | 已冻结 |
@@ -34,3 +35,4 @@ module: V1 / Version history
 
 - V1 需求基线：`V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md`（2027-01-01）。
 - V1 需求基线：`V1_Frozen_Requirements_Baseline_2027-01-02.md`（2027-01-02）。
+- Risk Recovery Saga 需求基线：`Risk_Recovery_Saga_Frozen_Requirements_2027-01-02.md`（2027-01-02）。

@@ -6,7 +6,7 @@ updated: 2027-01-01
 
 # 本次整理的源文档登记
 
-> 本页记录本 Wiki 使用的七份源文档，便于追溯。正文未复制进仓库；
+> 本页记录本 Wiki 使用的八份源文档，便于追溯。正文未复制进仓库；
 > 各拆分文档以文件名 + 章节号引用。源文档中的「已确认/建议/示例/未决」标注在拆分文档中保留。
 
 ## 1. 架构基线 V1.1
@@ -85,7 +85,18 @@ updated: 2027-01-01
 | 拆分到 | `01-domain/v1/liquidation-execution.md`、`bankruptcy-insurance-adl.md`、`risk-recovery-saga.md`、`adl-position-reservation.md`、`adl-symbol-scheduler.md`；Open Items 索引更新 |
 | 说明 | V1 为唯一持续维护需求基线；历史 V2 方案归档，不混入 V1 冻结基线；未冻结项未被标为 FROZEN |
 
-## 8. 拆分映射
+## 8. Risk Recovery Saga 需求基线（2027-01-02）
+
+| 项 | 内容 |
+|---|---|
+| 文件名 | `Risk_Recovery_Saga_Frozen_Requirements_2027-01-02.md` |
+| 版本/日期 | 2027-01-02；Risk Recovery Saga 消息协议、幂等、错误码治理、Saga Step/Attempt、Retry Policy |
+| sha256 | `d96d6593376916ae1b9f8b54ac59915353dcbc9cf341c0f3ab9d83baaf359b34` |
+| 状态 | 01–81 共 81 项全部 FROZEN；§4 尚待讨论项保持 Open/Pending |
+| 拆分到 | `01-domain/v1/message-protocol.md`、`message-id-outbox-idempotency.md`、`message-error-governance.md`、`saga-step-attempt.md`、`saga-attempt-outbox-retry.md`；Open Items 增加 Saga/消息未决项 |
+| 说明 | 错误码治理 40–58 已结束，不重开；不得把待讨论项标为 FROZEN |
+
+## 9. 拆分映射
 
 ### 4.1 V1.1 源文档
 
@@ -120,7 +131,7 @@ updated: 2027-01-01
 | 开发实施顺序 | [07-roadmap/v2-implementation.md](../07-roadmap/v2-implementation.md) |
 | V2 待确认项 | [09-open-questions/v2-open-items.md](../09-open-questions/v2-open-items.md) |
 
-## 9. 说明
+## 10. 说明
 
 - V1.1 中明确标注「已确认」的决策曾固化在 ADR-0002 至 ADR-0007；V2 重构后，与之冲突的
   ADR-0002/0003/0004/0006 已 deprecated，保留的决策见 ADR-0005/0007/0009。
@@ -146,3 +157,4 @@ updated: 2027-01-01
 - 开发规范与约束汇总：`开发规范与约束-汇总.md`。
 - V1 已冻结需求基线：`V1_Perpetual_Trading_Frozen_Requirements_2027-01-01.md`。
 - V1 需求基线 1.0：`V1_Frozen_Requirements_Baseline_2027-01-02.md`。
+- Risk Recovery Saga 需求基线：`Risk_Recovery_Saga_Frozen_Requirements_2027-01-02.md`。

@@ -9,7 +9,7 @@ module: V1 / Requirements Index
 
 # V1 需求 ID 索引
 
-> 说明：保留所有稳定需求 ID；2027-01-02 新增 37 个显式 ID，2027-01-01 历史 15 个 ID 继续保留。
+> 说明：保留所有稳定需求 ID；2027-01-02 新增 37 + 81 个显式 ID，2027-01-01 历史 15 个 ID 继续保留。
 > 未冻结/部分冻结的项见 [09-open-questions/v1-open-items.md](../../09-open-questions/v1-open-items.md)。
 
 ## 1. 2027-01-02 冻结需求 ID（37 个）
@@ -74,7 +74,93 @@ module: V1 / Requirements Index
 | `LIQUIDATION-MARK-PRICE-FRESHNESS-VALIDATION-001` | Mark Price Freshness Validation | [liquidation-service.md](liquidation-service.md) |
 | `LIQUIDATION-EXECUTION-PRICE-REVALIDATION-001` | Mark Price Admission 与执行前重新校验 | [liquidation-service.md](liquidation-service.md) |
 
-## 3. Open / Partially Frozen ID
+## 3. 2027-01-02 Risk Recovery Saga 冻结需求 ID（81 个）
+
+| 需求 ID | 详细文档 |
+|---|---|
+| `MESSAGE-SCHEMA-FORMAT-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-ENVELOPE-STANDARD-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-SCHEMA-VERSION-COMPATIBILITY-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-TIMESTAMP-STANDARD-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-FINANCIAL-NUMERIC-FORMAT-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-NULL-DEFAULT-SEMANTICS-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-ENUM-STANDARD-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-BUSINESS-IDEMPOTENCY-SEPARATION-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-KAFKA-KEY-ROUTING-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-JSON-SCHEMA-STANDARD-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-UNKNOWN-FIELD-COMPATIBILITY-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-SCHEMA-CI-COMPATIBILITY-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-PROTOCOL-ERROR-DLQ-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-DLQ-REPLAY-IDENTITY-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-KIND-CLASSIFICATION-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-COMMAND-EVENT-CORRELATION-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-COMMAND-UNKNOWN-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-EVENT-FACT-SNAPSHOT-SEPARATION-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-EVENT-ORDERING-VERSION-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-EVENT-AUTHORITY-REGISTRY-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-PRODUCER-IDENTITY-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-ENVELOPE-REQUIRED-FIELDS-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-EVENT-ID-REQUIREMENT-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-BUSINESS-CONTEXT-PLACEMENT-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-COMMAND-ID-PLACEMENT-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-EVENT-CAUSATION-SEMANTICS-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-CORRELATION-ID-LIFECYCLE-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-TRACE-ID-LIFECYCLE-001` | [message-protocol.md](message-protocol.md) |
+| `MESSAGE-ID-GENERATION-001` | [message-id-outbox-idempotency.md](message-id-outbox-idempotency.md) |
+| `MESSAGE-SAGA-ID-LIFECYCLE-001` | [message-id-outbox-idempotency.md](message-id-outbox-idempotency.md) |
+| `MESSAGE-ID-OUTBOX-ATOMICITY-001` | [message-id-outbox-idempotency.md](message-id-outbox-idempotency.md) |
+| `MESSAGE-COMMAND-RESULT-SEMANTICS-001` | [message-id-outbox-idempotency.md](message-id-outbox-idempotency.md) |
+| `MESSAGE-COMMAND-IDEMPOTENCY-SCOPE-001` | [message-id-outbox-idempotency.md](message-id-outbox-idempotency.md) |
+| `MESSAGE-COMMAND-REQUEST-FINGERPRINT-001` | [message-id-outbox-idempotency.md](message-id-outbox-idempotency.md) |
+| `MESSAGE-COMMAND-CANONICALIZATION-001` | [message-id-outbox-idempotency.md](message-id-outbox-idempotency.md) |
+| `MESSAGE-COMMAND-REQUEST-HASH-FORMAT-001` | [message-id-outbox-idempotency.md](message-id-outbox-idempotency.md) |
+| `MESSAGE-COMMAND-IDEMPOTENCY-RETENTION-001` | [message-id-outbox-idempotency.md](message-id-outbox-idempotency.md) |
+| `MESSAGE-COMMAND-IDEMPOTENCY-STATE-001` | [message-id-outbox-idempotency.md](message-id-outbox-idempotency.md) |
+| `MESSAGE-COMMAND-PROCESSING-RECOVERY-001` | [message-id-outbox-idempotency.md](message-id-outbox-idempotency.md) |
+| `MESSAGE-BUSINESS-REJECTION-ERROR-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-ERROR-CODE-REGISTRY-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-BUSINESS-REJECTION-RETRY-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-REJECTION-EVENT-PAYLOAD-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-REJECTION-ATOMICITY-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-REJECTION-CONTEXT-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-REJECTION-AUTHORITY-VERSION-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-ERROR-RETRYABILITY-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-ERROR-OWNERSHIP-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-ERROR-SEVERITY-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-ERROR-DEFAULT-ACTION-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-ERROR-REGISTRY-DISTRIBUTION-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-UNKNOWN-ERROR-CODE-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-ERROR-REGISTRY-SCHEMA-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-ERROR-REGISTRY-VERSIONING-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-ERROR-REGISTRY-APPROVAL-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-ERROR-REGISTRY-DEPRECATION-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-ERROR-REGISTRY-MIN-COMPATIBILITY-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-ERROR-ACTION-OVERRIDE-001` | [message-error-governance.md](message-error-governance.md) |
+| `MESSAGE-SAGA-STEP-IDENTITY-001` | [saga-step-attempt.md](saga-step-attempt.md) |
+| `MESSAGE-SAGA-STEP-ATTEMPT-001` | [saga-step-attempt.md](saga-step-attempt.md) |
+| `MESSAGE-SAGA-STEP-ATTEMPT-ID-001` | [saga-step-attempt.md](saga-step-attempt.md) |
+| `MESSAGE-SAGA-STEP-ATTEMPT-STATE-001` | [saga-step-attempt.md](saga-step-attempt.md) |
+| `MESSAGE-SAGA-STEP-ATTEMPT-TRANSITION-001` | [saga-step-attempt.md](saga-step-attempt.md) |
+| `MESSAGE-SAGA-ATTEMPT-CONTEXT-001` | [saga-step-attempt.md](saga-step-attempt.md) |
+| `MESSAGE-SAGA-STALE-ATTEMPT-EVENT-001` | [saga-step-attempt.md](saga-step-attempt.md) |
+| `MESSAGE-SAGA-NEW-ATTEMPT-GUARD-001` | [saga-step-attempt.md](saga-step-attempt.md) |
+| `MESSAGE-SAGA-STEP-ATTEMPT-DB-MODEL-001` | [saga-step-attempt.md](saga-step-attempt.md) |
+| `MESSAGE-SAGA-STEP-ATTEMPT-DB-INTEGRITY-001` | [saga-step-attempt.md](saga-step-attempt.md) |
+| `MESSAGE-SAGA-STEP-ATTEMPT-STATE-CONSISTENCY-001` | [saga-step-attempt.md](saga-step-attempt.md) |
+| `MESSAGE-SAGA-ATTEMPT-REQUEST-SNAPSHOT-001` | [saga-attempt-outbox-retry.md](saga-attempt-outbox-retry.md) |
+| `MESSAGE-SAGA-ATTEMPT-SNAPSHOT-FORMAT-001` | [saga-attempt-outbox-retry.md](saga-attempt-outbox-retry.md) |
+| `MESSAGE-SAGA-ATTEMPT-SNAPSHOT-SECURITY-001` | [saga-attempt-outbox-retry.md](saga-attempt-outbox-retry.md) |
+| `MESSAGE-SAGA-ATTEMPT-OUTBOX-ATOMICITY-001` | [saga-attempt-outbox-retry.md](saga-attempt-outbox-retry.md) |
+| `MESSAGE-SAGA-ATTEMPT-OUTBOX-PUBLISH-ORDER-001` | [saga-attempt-outbox-retry.md](saga-attempt-outbox-retry.md) |
+| `MESSAGE-SAGA-ATTEMPT-OUTBOX-RETRY-001` | [saga-attempt-outbox-retry.md](saga-attempt-outbox-retry.md) |
+| `MESSAGE-SAGA-OUTBOX-VERSION-BINDING-001` | [saga-attempt-outbox-retry.md](saga-attempt-outbox-retry.md) |
+| `MESSAGE-SAGA-COMMAND-CONSUMER-VERSION-001` | [saga-attempt-outbox-retry.md](saga-attempt-outbox-retry.md) |
+| `MESSAGE-SAGA-STEP-RETRY-POLICY-001` | [saga-attempt-outbox-retry.md](saga-attempt-outbox-retry.md) |
+| `MESSAGE-SAGA-RETRY-POLICY-SNAPSHOT-001` | [saga-attempt-outbox-retry.md](saga-attempt-outbox-retry.md) |
+| `MESSAGE-SAGA-RETRY-POLICY-HASH-001` | [saga-attempt-outbox-retry.md](saga-attempt-outbox-retry.md) |
+| `MESSAGE-SAGA-RETRY-POLICY-ACTIVATION-001` | [saga-attempt-outbox-retry.md](saga-attempt-outbox-retry.md) |
+
+## 4. Open / Partially Frozen ID
 
 - 未冻结和部分冻结的 ID、状态、已冻结/未冻结部分见
   [09-open-questions/v1-open-items.md](../../09-open-questions/v1-open-items.md)。

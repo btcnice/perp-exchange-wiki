@@ -68,6 +68,36 @@ module: V1 / Open Items
 - **依赖模块**：Matching、Ledger、Kafka、Market Data、LS
 - **验收标准**：待讨论（需提供基准测试报告）
 
+### [V1-SAGA-OPEN-009] Kafka Key 与 Payload 定位字段一致性
+
+- **状态**：OPEN
+- **所属模块**：Risk Recovery Saga / 消息协议
+- **问题背景**：V1 已冻结消息协议和 Kafka Key 路由原则，但 `userId`、`symbol`、`sagaId` 等定位字段与 Kafka Key 的校验规则尚未定义。
+- **当前已确定内容**：
+  - 消息协议已有 Kafka Key 路由和 Envelope/Payload 规范；
+  - 生产/消费必须使用稳定业务 ID 幂等。
+- **尚未确定的问题**：
+  - `userId`、`symbol`、`sagaId` 等定位字段与 Kafka Key 的校验规则；
+  - 不一致时的处理（拒绝/告警/重试）及责任方。
+- **依赖模块**：LS、Kafka、消息协议
+- **验收标准**：待讨论（需定义 Key/Payload 校验与测试用例）
+
+### [V1-SAGA-OPEN-010] Retry Policy 治理流程
+
+- **状态**：OPEN
+- **所属模块**：Risk Recovery Saga / Retry Policy
+- **问题背景**：V1 已冻结 Retry Policy 的 Part/Attempt 状态与激活规则的一部分，但审批角色、灰度、生效确认、回滚判据和审计流程尚未确定。
+- **当前已确定内容**：
+  - Retry Policy 版本化、快照、哈希和激活屏障相关需求已冻结；
+  - Retry Policy 多实例分发和激活屏障仍是待讨论项。
+- **尚未确定的问题**：
+  - 审批角色；
+  - 灰度与生效确认；
+  - 回滚判据；
+  - Retry Policy 治理审计流程。
+- **依赖模块**：LS、Saga、配置/发布、审计
+- **验收标准**：待讨论（需定义治理流程与审计要求）
+
 ## PARTIALLY_FROZEN
 
 ### [V1-LS-OPEN-P1-002] Inbox、Task、Execution、Command 保留周期与归档
@@ -297,6 +327,132 @@ module: V1 / Open Items
 - **验收标准**：待讨论（需回测/风控验收）
 
 
+### [V1-SAGA-OPEN-001] Retry Policy 多实例分发与激活屏障
+
+- **状态**：PARTIALLY_FROZEN
+- **所属模块**：Risk Recovery Saga / Retry Policy
+- **问题背景**：Retry Policy 的版本化、快照/哈希/激活相关需求已冻结，但多 LS 实例如何确认策略版本一致、旧实例如何阻止创建新 Attempt、切换失败与回滚尚未确定。
+- **当前已确定内容**：
+  - Retry Policy 版本化、快照、哈希与激活需求已作为 Frozen Requirement 存在；
+  - 策略切换必须可审计、可确认，不能创建新 Attempt 的旧实例需被阻止。
+- **尚未确定的问题**：
+  - 所有 LS 实例如何确认策略版本一致；
+  - 旧实例如何阻止创建新 Attempt；
+  - 切换失败与回滚机制。
+- **依赖模块**：LS、Saga、MySQL、Kafka、配置发布
+- **验收标准**：待讨论（需多实例切换/回滚测试）
+
+### [V1-SAGA-OPEN-002] 各业务 Step 的具体 Retry Policy
+
+- **状态**：PARTIALLY_FROZEN
+- **所属模块**：Risk Recovery Saga
+- **问题背景**：通用 Retry Policy 规则已冻结，但 Insurance Coverage、ADL Recovery、Platform Loss 各自允许的拒绝码、最大业务 Attempt、审批条件和副作用核查条件尚未确定。
+- **当前已确定内容**：
+  - 通用 Retry Policy 需求已冻结；
+  - 保险赔付、ADL Recovery、平台损失处理顺序与权威边界已冻结。
+- **尚未确定的问题**：
+  - Insurance Coverage 的具体 Retry Policy；
+  - ADL Recovery 的具体 Retry Policy；
+  - Platform Loss 的具体 Retry Policy；
+  - 各业务 Step 的拒绝码、最大业务 Attempt、审批条件和副作用核查条件。
+- **依赖模块**：Saga、Insurance Fund、ADL Engine、Ledger
+- **验收标准**：待讨论（需按业务 Step 给出策略）
+
+### [V1-SAGA-OPEN-003] Saga/Inbox/Outbox/Lease/审计表完整 DDL
+
+- **状态**：PARTIALLY_FROZEN
+- **所属模块**：Risk Recovery Saga
+- **问题背景**：Saga 状态、Step、Attempt、Inbox、Outbox、Lease 等模型与原则已冻结，但完整数据库 DDL、字段、索引和归档方案尚未冻结。
+- **当前已确定内容**：
+  - Saga 状态、Step/Attempt、Inbox/Outbox、Lease 的业务模型与一致性约束已冻结；
+  - Saga 状态、Step、Attempt、Inbox、Outbox 由 LS MySQL 本地事务管理。
+- **尚未确定的问题**：
+  - `saga_step`、`saga_step_attempt`、Inbox、Outbox、Lease、审计表的完整字段；
+  - 索引；
+  - 归档方案。
+- **依赖模块**：LS、MySQL、Saga
+- **验收标准**：待讨论（需经 DDL/容量/并发评审）
+
+### [V1-SAGA-OPEN-004] 正式消息契约（messageType/完整 JSON Schema/正反例）
+
+- **状态**：PARTIALLY_FROZEN
+- **所属模块**：Risk Recovery Saga / 消息协议
+- **问题背景**：消息协议基础、异常、重放、Idempotency 等原则已冻结，但每种 COMMAND/EVENT 的正式 messageType、完整 JSON Schema 和正反例尚未冻结。
+- **当前已确定内容**：
+  - 消息 Schema 格式、Envelope、版本兼容、时间戳、数值、枚举、Kafka Key 路由、Unknown 字段兼容等已冻结；
+  - 错误码治理主题已结束。
+- **尚未确定的问题**：
+  - 每种 COMMAND/EVENT 的正式 messageType；
+  - 完整 JSON Schema；
+  - 正反例。
+- **依赖模块**：LS、Matching、Ledger、Kafka、消息 Schema CI
+- **验收标准**：待讨论（需 Schema CI/兼容性评审）
+
+### [V1-SAGA-OPEN-005] Inbox 与对账契约
+
+- **状态**：PARTIALLY_FROZEN
+- **所属模块**：Risk Recovery Saga
+- **问题背景**：Inbox 登记、幂等、顺序和事务原则已冻结，但重复/乱序/版本缺口处理、权威查询接口和对账协议尚未确定。
+- **当前已确定内容**：
+  - 外部事件使用 eventId 幂等并先登记 saga_inbox；
+  - Inbox 登记、Saga 状态、Step/Attempt 更新和下一步 Outbox 在同一 MySQL 事务；
+  - Kafka 至少一次，不依赖 Exactly Once。
+- **尚未确定的问题**：
+  - 重复、乱序、版本缺口的处理；
+  - 权威查询接口；
+  - 对账协议。
+- **依赖模块**：LS、MySQL、Ledger、Insurance Fund、Kafka
+- **验收标准**：待讨论（需对账/乱序/重复测试）
+
+### [V1-SAGA-OPEN-006] Outbox 验收参数
+
+- **状态**：PARTIALLY_FROZEN
+- **所属模块**：Risk Recovery Saga / Outbox
+- **问题背景**：Outbox 至少一次、重试、幂等和版本绑定原则已冻结，但最大重试次数/时长、退避参数、Lease 时长、扫描批次等验收参数尚未确定。
+- **当前已确定内容**：
+  - Outbox 异步发布、失败可重试、不确定成功允许重复投递；
+  - 下游使用稳定业务 ID 幂等；
+  - 不依赖 Kafka 端到端 Exactly Once。
+- **尚未确定的问题**：
+  - 最大重试次数/时长；
+  - 退避参数；
+  - Lease 时长；
+  - 扫描批次。
+- **依赖模块**：Saga、MySQL、Kafka
+- **验收标准**：待讨论（需故障演练/压测参数）
+
+### [V1-SAGA-OPEN-007] Attempt/Retry Policy 保留与归档实现
+
+- **状态**：PARTIALLY_FROZEN
+- **所属模块**：Risk Recovery Saga
+- **问题背景**：永久保留约束下的 Attempt/Retry Policy 冷热分层、密钥版本和归档恢复 SLA 尚未实现设计。
+- **当前已确定内容**：
+  - Retry Policy/Attempt 相关数据保留约束已提出；
+  - 不得因清理导致旧事件重新产生业务效果。
+- **尚未确定的问题**：
+  - 永久保留约束下的冷热分层；
+  - 密钥版本；
+  - 归档恢复 SLA。
+- **依赖模块**：LS、MySQL、归档/审计
+- **验收标准**：待讨论（需归档恢复演练）
+
+### [V1-SAGA-OPEN-008] Saga/Retry Policy 故障演练与验收标准
+
+- **状态**：PARTIALLY_FROZEN
+- **所属模块**：Risk Recovery Saga
+- **问题背景**：Saga/Retry Policy 的崩溃点、并发、重复乱序消息、Fencing 冲突、策略切换与重启等量化阈值尚未确定。
+- **当前已确定内容**：
+  - Saga 状态机、Fencing、Inbox/Outbox、Retry Policy 激活等原则已冻结；
+  - 系统不依赖 Exactly Once，采用至少一次 + 幂等。
+- **尚未确定的问题**：
+  - 崩溃点演练；
+  - 并发与重复/乱序消息演练；
+  - Fencing 冲突演练；
+  - 策略切换与重启演练；
+  - 量化验收阈值。
+- **依赖模块**：LS、Saga、MySQL、Kafka、监控/演练平台
+- **验收标准**：待讨论（需制定演练矩阵与通过标准）
+
 ## FROZEN / RESOLVED 索引
 
 以下为 2027-01-02 基线新增的 37 个已冻结需求及 2027-01-01 历史冻结需求索引。正文在对应详细页面。
@@ -342,6 +498,92 @@ module: V1 / Open Items
 | `ADL-SYMBOL-SCHEDULER-SAGA-CONSISTENCY-001` | Scheduler / Saga 状态一致性 | 2027-01-02 | [adl-symbol-scheduler.md](../01-domain/v1/adl-symbol-scheduler.md) |
 | `ADL-SYMBOL-SCHEDULER-RECONCILIATION-001` | Scheduler / Saga 对账 | 2027-01-02 | [adl-symbol-scheduler.md](../01-domain/v1/adl-symbol-scheduler.md) |
 | `ADL-SYMBOL-LEASE-LIFECYCLE-001` | Lease 生命周期、续租与接管 | 2027-01-02 | [adl-symbol-scheduler.md](../01-domain/v1/adl-symbol-scheduler.md) |
+
+### 2027-01-02 Risk Recovery Saga 冻结需求（81 个）
+
+| 需求 ID | 详细文档 | 基线 |
+|---|---|---|
+| `MESSAGE-SCHEMA-FORMAT-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-ENVELOPE-STANDARD-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-SCHEMA-VERSION-COMPATIBILITY-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-TIMESTAMP-STANDARD-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-FINANCIAL-NUMERIC-FORMAT-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-NULL-DEFAULT-SEMANTICS-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-ENUM-STANDARD-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-BUSINESS-IDEMPOTENCY-SEPARATION-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-KAFKA-KEY-ROUTING-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-JSON-SCHEMA-STANDARD-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-UNKNOWN-FIELD-COMPATIBILITY-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-SCHEMA-CI-COMPATIBILITY-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-PROTOCOL-ERROR-DLQ-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-DLQ-REPLAY-IDENTITY-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-KIND-CLASSIFICATION-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-COMMAND-EVENT-CORRELATION-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-COMMAND-UNKNOWN-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-EVENT-FACT-SNAPSHOT-SEPARATION-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-EVENT-ORDERING-VERSION-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-EVENT-AUTHORITY-REGISTRY-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-PRODUCER-IDENTITY-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-ENVELOPE-REQUIRED-FIELDS-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-EVENT-ID-REQUIREMENT-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-BUSINESS-CONTEXT-PLACEMENT-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-COMMAND-ID-PLACEMENT-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-EVENT-CAUSATION-SEMANTICS-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-CORRELATION-ID-LIFECYCLE-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-TRACE-ID-LIFECYCLE-001` | [message-protocol.md](../01-domain/v1/message-protocol.md) | 2027-01-02 |
+| `MESSAGE-ID-GENERATION-001` | [message-id-outbox-idempotency.md](../01-domain/v1/message-id-outbox-idempotency.md) | 2027-01-02 |
+| `MESSAGE-SAGA-ID-LIFECYCLE-001` | [message-id-outbox-idempotency.md](../01-domain/v1/message-id-outbox-idempotency.md) | 2027-01-02 |
+| `MESSAGE-ID-OUTBOX-ATOMICITY-001` | [message-id-outbox-idempotency.md](../01-domain/v1/message-id-outbox-idempotency.md) | 2027-01-02 |
+| `MESSAGE-COMMAND-RESULT-SEMANTICS-001` | [message-id-outbox-idempotency.md](../01-domain/v1/message-id-outbox-idempotency.md) | 2027-01-02 |
+| `MESSAGE-COMMAND-IDEMPOTENCY-SCOPE-001` | [message-id-outbox-idempotency.md](../01-domain/v1/message-id-outbox-idempotency.md) | 2027-01-02 |
+| `MESSAGE-COMMAND-REQUEST-FINGERPRINT-001` | [message-id-outbox-idempotency.md](../01-domain/v1/message-id-outbox-idempotency.md) | 2027-01-02 |
+| `MESSAGE-COMMAND-CANONICALIZATION-001` | [message-id-outbox-idempotency.md](../01-domain/v1/message-id-outbox-idempotency.md) | 2027-01-02 |
+| `MESSAGE-COMMAND-REQUEST-HASH-FORMAT-001` | [message-id-outbox-idempotency.md](../01-domain/v1/message-id-outbox-idempotency.md) | 2027-01-02 |
+| `MESSAGE-COMMAND-IDEMPOTENCY-RETENTION-001` | [message-id-outbox-idempotency.md](../01-domain/v1/message-id-outbox-idempotency.md) | 2027-01-02 |
+| `MESSAGE-COMMAND-IDEMPOTENCY-STATE-001` | [message-id-outbox-idempotency.md](../01-domain/v1/message-id-outbox-idempotency.md) | 2027-01-02 |
+| `MESSAGE-COMMAND-PROCESSING-RECOVERY-001` | [message-id-outbox-idempotency.md](../01-domain/v1/message-id-outbox-idempotency.md) | 2027-01-02 |
+| `MESSAGE-BUSINESS-REJECTION-ERROR-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-ERROR-CODE-REGISTRY-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-BUSINESS-REJECTION-RETRY-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-REJECTION-EVENT-PAYLOAD-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-REJECTION-ATOMICITY-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-REJECTION-CONTEXT-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-REJECTION-AUTHORITY-VERSION-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-ERROR-RETRYABILITY-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-ERROR-OWNERSHIP-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-ERROR-SEVERITY-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-ERROR-DEFAULT-ACTION-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-ERROR-REGISTRY-DISTRIBUTION-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-UNKNOWN-ERROR-CODE-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-ERROR-REGISTRY-SCHEMA-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-ERROR-REGISTRY-VERSIONING-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-ERROR-REGISTRY-APPROVAL-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-ERROR-REGISTRY-DEPRECATION-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-ERROR-REGISTRY-MIN-COMPATIBILITY-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-ERROR-ACTION-OVERRIDE-001` | [message-error-governance.md](../01-domain/v1/message-error-governance.md) | 2027-01-02 |
+| `MESSAGE-SAGA-STEP-IDENTITY-001` | [saga-step-attempt.md](../01-domain/v1/saga-step-attempt.md) | 2027-01-02 |
+| `MESSAGE-SAGA-STEP-ATTEMPT-001` | [saga-step-attempt.md](../01-domain/v1/saga-step-attempt.md) | 2027-01-02 |
+| `MESSAGE-SAGA-STEP-ATTEMPT-ID-001` | [saga-step-attempt.md](../01-domain/v1/saga-step-attempt.md) | 2027-01-02 |
+| `MESSAGE-SAGA-STEP-ATTEMPT-STATE-001` | [saga-step-attempt.md](../01-domain/v1/saga-step-attempt.md) | 2027-01-02 |
+| `MESSAGE-SAGA-STEP-ATTEMPT-TRANSITION-001` | [saga-step-attempt.md](../01-domain/v1/saga-step-attempt.md) | 2027-01-02 |
+| `MESSAGE-SAGA-ATTEMPT-CONTEXT-001` | [saga-step-attempt.md](../01-domain/v1/saga-step-attempt.md) | 2027-01-02 |
+| `MESSAGE-SAGA-STALE-ATTEMPT-EVENT-001` | [saga-step-attempt.md](../01-domain/v1/saga-step-attempt.md) | 2027-01-02 |
+| `MESSAGE-SAGA-NEW-ATTEMPT-GUARD-001` | [saga-step-attempt.md](../01-domain/v1/saga-step-attempt.md) | 2027-01-02 |
+| `MESSAGE-SAGA-STEP-ATTEMPT-DB-MODEL-001` | [saga-step-attempt.md](../01-domain/v1/saga-step-attempt.md) | 2027-01-02 |
+| `MESSAGE-SAGA-STEP-ATTEMPT-DB-INTEGRITY-001` | [saga-step-attempt.md](../01-domain/v1/saga-step-attempt.md) | 2027-01-02 |
+| `MESSAGE-SAGA-STEP-ATTEMPT-STATE-CONSISTENCY-001` | [saga-step-attempt.md](../01-domain/v1/saga-step-attempt.md) | 2027-01-02 |
+| `MESSAGE-SAGA-ATTEMPT-REQUEST-SNAPSHOT-001` | [saga-attempt-outbox-retry.md](../01-domain/v1/saga-attempt-outbox-retry.md) | 2027-01-02 |
+| `MESSAGE-SAGA-ATTEMPT-SNAPSHOT-FORMAT-001` | [saga-attempt-outbox-retry.md](../01-domain/v1/saga-attempt-outbox-retry.md) | 2027-01-02 |
+| `MESSAGE-SAGA-ATTEMPT-SNAPSHOT-SECURITY-001` | [saga-attempt-outbox-retry.md](../01-domain/v1/saga-attempt-outbox-retry.md) | 2027-01-02 |
+| `MESSAGE-SAGA-ATTEMPT-OUTBOX-ATOMICITY-001` | [saga-attempt-outbox-retry.md](../01-domain/v1/saga-attempt-outbox-retry.md) | 2027-01-02 |
+| `MESSAGE-SAGA-ATTEMPT-OUTBOX-PUBLISH-ORDER-001` | [saga-attempt-outbox-retry.md](../01-domain/v1/saga-attempt-outbox-retry.md) | 2027-01-02 |
+| `MESSAGE-SAGA-ATTEMPT-OUTBOX-RETRY-001` | [saga-attempt-outbox-retry.md](../01-domain/v1/saga-attempt-outbox-retry.md) | 2027-01-02 |
+| `MESSAGE-SAGA-OUTBOX-VERSION-BINDING-001` | [saga-attempt-outbox-retry.md](../01-domain/v1/saga-attempt-outbox-retry.md) | 2027-01-02 |
+| `MESSAGE-SAGA-COMMAND-CONSUMER-VERSION-001` | [saga-attempt-outbox-retry.md](../01-domain/v1/saga-attempt-outbox-retry.md) | 2027-01-02 |
+| `MESSAGE-SAGA-STEP-RETRY-POLICY-001` | [saga-attempt-outbox-retry.md](../01-domain/v1/saga-attempt-outbox-retry.md) | 2027-01-02 |
+| `MESSAGE-SAGA-RETRY-POLICY-SNAPSHOT-001` | [saga-attempt-outbox-retry.md](../01-domain/v1/saga-attempt-outbox-retry.md) | 2027-01-02 |
+| `MESSAGE-SAGA-RETRY-POLICY-HASH-001` | [saga-attempt-outbox-retry.md](../01-domain/v1/saga-attempt-outbox-retry.md) | 2027-01-02 |
+| `MESSAGE-SAGA-RETRY-POLICY-ACTIVATION-001` | [saga-attempt-outbox-retry.md](../01-domain/v1/saga-attempt-outbox-retry.md) | 2027-01-02 |
 
 ### 2027-01-01 历史冻结需求（15 个，保留）
 

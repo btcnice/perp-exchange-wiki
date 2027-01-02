@@ -34,6 +34,7 @@
 - 源文档：`V1_Frozen_Requirements_Baseline_2027-01-02.md`
 - 新增/更新详细页面：Liquidation Execution、Bankruptcy/Insurance/ADL、Risk Recovery Saga、ADL 仓位预留、ADL Symbol FIFO Scheduler
 - 新增 37 个显式冻结需求 ID；历史 15 个冻结 ID 保留；Open Items 只保留 OPEN/PARTIALLY_FROZEN
+- 同步 Risk Recovery Saga 需求基线：消息协议、命令幂等、错误码治理、Saga Step/Attempt、Retry Policy 共 81 个冻结 ID；错误码治理 40–58 保持关闭
 - 更新：[V1 需求基线总览](01-domain/v1/README.md)、[V1 Open Items](09-open-questions/v1-open-items.md)、[需求 ID 索引](01-domain/v1/requirements-index.md)
 
 ### 2027-01-01：V1 需求基线同步
@@ -138,6 +139,8 @@ S1–S29 规范项等）仍 open，不能把未确认内容当作已批准参数
 - 2027-01-02：同步 V1 Frozen Requirements 1.0；新增 37 个显式冻结需求 ID（Liquidation
   Execution、Bankruptcy/Insurance/ADL、Risk Recovery Saga、ADL 预留、ADL Symbol Scheduler）；
   Open Items 只保留 OPEN/PARTIALLY_FROZEN；V2 历史方案归档，不再作为独立需求版本维护。
+- 2027-01-02：同步 Risk Recovery Saga 81 项冻结需求（消息协议、命令幂等、错误码治理、Saga
+  Step/Attempt、Retry Policy）；Open Items 增加 Saga/消息未决项，错误码治理 40–58 不重开。
 - 下一步：按 [V1 Open Items](09-open-questions/v1-open-items.md) 逐项讨论/冻结；
   [V1 需求基线总览](01-domain/v1/README.md) 与 [需求 ID 索引](01-domain/v1/requirements-index.md)
   为入口；未确认部分不自动 approved。

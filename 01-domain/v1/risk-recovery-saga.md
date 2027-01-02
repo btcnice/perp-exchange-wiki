@@ -10,6 +10,10 @@ module: V1 / Risk Recovery Saga
 # V1 需求基线 · Risk Recovery Saga
 
 > 需求状态：**Frozen**。基线：2027-01-02。
+> 2027-01-02 消息协议/Saga Step/Attempt/Retry Policy 的 81 项冻结需求另见：
+> [消息协议基础](message-protocol.md)、[ID/Outbox/幂等](message-id-outbox-idempotency.md)、
+> [错误码治理](message-error-governance.md)、[Saga Step/Attempt](saga-step-attempt.md)、
+> [Attempt 快照/Outbox/Retry Policy](saga-attempt-outbox-retry.md)。
 
 # 5. Risk Recovery Saga 冻结需求
 
